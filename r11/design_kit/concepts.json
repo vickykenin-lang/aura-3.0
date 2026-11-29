@@ -132,12 +132,6 @@
   },
   "events": [
     {
-      "at": "2026-11-27T03:51:02Z",
-      "day": "2026-11-28",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
       "at": "2026-11-27T04:34:36Z",
       "day": "2026-11-28",
       "result": "failed",
@@ -490,6 +484,12 @@
       "day": "2026-11-29",
       "result": "failed",
       "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Shows outdoor seating | Shows an outdoor floor such as deck tiles | Does NOT show an indoor fabric sofa | Does NOT show a chandelier | Does NOT show a large rug,DESIGN_RULES_FAILED:Shows outdoor seating | Shows an outdoor floor such as deck tiles | Does"
+    },
+    {
+      "at": "2026-11-29T02:51:11Z",
+      "day": "2026-11-29",
+      "result": "failed",
+      "error": "AgentError: STUDIO_429:daily_cap_reached:"
     }
   ]
 }
