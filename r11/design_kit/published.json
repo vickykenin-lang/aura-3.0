@@ -89,6 +89,15 @@
       "published_at": "2026-11-28T13:48:15Z",
       "caption_sha256": "64d317df6fe540b40ad68f2bcdc2d36269cbae2ae1da044c680ddb68572e7e52",
       "permalink": "https://www.instagram.com/p/DgSZhU1lXlq/"
+    },
+    "20261130-pm-carousel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261130",
+      "format": "carousel",
+      "media_id": "18239252311324796",
+      "published_at": "2026-11-30T13:48:13Z",
+      "caption_sha256": "14bc358f03425791deb15a745e760c79b37bdfcd7cbbfdb5c13aeec01ddaf0a5",
+      "permalink": "https://www.instagram.com/p/DgXjGmxG6kh/"
     }
   }
 }
