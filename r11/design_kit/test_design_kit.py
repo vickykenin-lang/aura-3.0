@@ -137,6 +137,23 @@ class ReelAudioTests(unittest.TestCase):
                             str(loud)], check=True)
             self.assertEqual(review_kit.check_reel(loud), [])
 
+    def test_a3_six_genres_rotate_and_all_play(self):
+        import subprocess
+        from datetime import date, timedelta
+        import music
+        days = [(date(2026, 11, 30) + timedelta(days=k)).strftime("%Y%m%d") for k in range(12)]
+        genres = [music.params(f"r11-kit-auto-{d}")["genre"] for d in days]
+        self.assertEqual(set(genres[:6]), set(music.GENRES))
+        self.assertTrue(all(a != b for a, b in zip(genres, genres[1:])))   # never the same two days running
+        with tempfile.TemporaryDirectory() as tmp:
+            for d in days[:6]:
+                wav, mp4 = Path(tmp) / f"{d}.wav", Path(tmp) / f"{d}.mp4"
+                music.write_wav(wav, music.render(f"r11-kit-auto-{d}", 4))
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=1080x1920:r=30:d=4",
+                                "-i", str(wav), "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                                str(mp4)], check=True)
+                self.assertEqual(review_kit.check_reel(mp4), [], music.params(f"r11-kit-auto-{d}")["genre"])
+
     def test_a2_music_is_deterministic_and_varies_by_kit(self):
         import music
         a, b, c = music.render("r11-kit-x", 3), music.render("r11-kit-x", 3), music.render("r11-kit-y", 3)

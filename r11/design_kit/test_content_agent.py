@@ -301,6 +301,19 @@ class ContentAgentTests(unittest.TestCase):
             self.assertEqual((spec["cover"], spec["reel_style"]), ("hero", "detail_tour"))
             self.assertNotIn("drawing", spec)
 
+    def test_c6l_rejected_topic_moves_to_another_room(self):
+        now = datetime(2026, 11, 23, 10, 30, tzinfo=IST)
+        first = ca.topic_for(now.date())
+        st = FakeStudio(design_fail=ca.MAX_IMAGE_ATTEMPTS)          # every image of the first room fails
+        out = ca.run(self.root, st, now, ca.render_check)
+        self.assertIn("IMAGE_REJECTED", out["last_event"]["error"])
+        out = ca.run(self.root, FakeStudio(), now, ca.render_check)
+        self.assertEqual(out["created"], ["auto-20261123"])
+        log = json.loads((self.root / ca.LOG).read_text())
+        made = log["concepts"]["auto-20261123"]
+        self.assertEqual((made["room"], made["style"]), ca.topic_for(now.date(), 1)[::2])
+        self.assertNotEqual(ca.topic_for(now.date(), 1)[1], first[1])
+
     def test_c7_brief_rules(self):
         self.assertEqual(ca.check_brief(BRIEF), [])
         for field, value in (("title", "x" * 27), ("caption_body", "Visit www.example.com"),

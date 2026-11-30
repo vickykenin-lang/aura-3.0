@@ -238,9 +238,11 @@ def jpeg(img: Image.Image, quality=90, max_side=None) -> bytes:
 
 
 # ---------------- planning ----------------
-def topic_for(day: date) -> tuple[str, str, str]:
+def topic_for(day: date, shift: int = 0) -> tuple[str, str, str]:
+    """Room and theme of a day. shift > 0 moves to another room after the day's images were rejected
+    (29 Nov 2026: the balcony failed again and again and the reels stopped)."""
     n = (day - date(2026, 1, 1)).days
-    room, label = ROOMS[n % len(ROOMS)]
+    room, label = ROOMS[(n + 5 * shift) % len(ROOMS)]
     style = STYLES[(n * 3 + n // len(ROOMS)) % len(STYLES)]
     return room, label, style
 
@@ -705,9 +707,9 @@ def line_drawing(root: Path, studio, img: Image.Image, kit: str, room: str) -> d
             "provenance": "AI line drawing of the concept render (FLUX.2 klein 4B)"}
 
 
-def create_concept(root: Path, studio, day: date, slots: list[str], render_check=None) -> dict:
+def create_concept(root: Path, studio, day: date, slots: list[str], render_check=None, shift=0) -> dict:
     kit = f"auto-{day:%Y%m%d}"
-    room, label, style = topic_for(day)
+    room, label, style = topic_for(day, shift)
     image_rel = f"{CONCEPTS}/{kit}.jpg"
     draft_path = root / DRAFTS / f"{kit}.json"
     draft = load(draft_path, None)
@@ -770,7 +772,8 @@ def run(root: Path, studio, now: datetime, render_check=None, max_new=1) -> dict
     for day, slots in todo[:max_new]:
         at = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         try:
-            info = create_concept(root, studio, day, slots, render_check)
+            rejected = sum(1 for e in log["events"] if e.get("day") == str(day) and "IMAGE_REJECTED" in e.get("error", ""))
+            info = create_concept(root, studio, day, slots, render_check, shift=rejected)
             log["concepts"][info["kit"]] = {"created_at": at, **info}
             log["events"].append({"at": at, "day": str(day), "result": "created", "kit": info["kit"]})
             done.append(info["kit"])

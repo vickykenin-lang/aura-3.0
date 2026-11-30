@@ -25,7 +25,7 @@ W, H = 1080, 1350          # carousel slide (4:5)
 RW, RH, FPS, SECS = 1080, 1920, 30, 8.0   # reel (9:16)
 SS = 2                     # supersampling for vector drawing
 SLIDES = 5
-BUILDER_VERSION = 3   # bump when output changes, so committed kits are rebuilt (2: music, 3: open reel text)
+BUILDER_VERSION = 4   # bump when output changes, so committed kits are rebuilt (2: music, 3: open reel text, 4: six music genres)
 
 IVORY = (250, 247, 242)
 CHAR = (31, 41, 55)
