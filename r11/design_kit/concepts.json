@@ -192,15 +192,35 @@
           }
         }
       ]
+    },
+    "auto-20261202": {
+      "created_at": "2026-11-30T03:15:41Z",
+      "kit": "auto-20261202",
+      "room": "guest bedroom",
+      "style": "Minimalist",
+      "title": "Serenity Room",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ]
     }
   },
   "events": [
-    {
-      "at": "2026-11-28T01:51:28Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Does NOT show an indoor fabric sofa,DESIGN_RULES_FAILED:Shows outdoor seating | Does NOT show an indoor fabric sofa,DESIGN_RULES_FAILED:Shows outdoor seating | Shows an outdoor floor such as deck tiles | Does NOT show an indoor fabric sofa | Does NOT sh"
-    },
     {
       "at": "2026-11-28T01:55:58Z",
       "day": "2026-11-29",
@@ -554,6 +574,12 @@
       "day": "2026-12-01",
       "result": "created",
       "kit": "auto-20261201"
+    },
+    {
+      "at": "2026-11-30T03:15:41Z",
+      "day": "2026-12-02",
+      "result": "created",
+      "kit": "auto-20261202"
     }
   ]
 }
