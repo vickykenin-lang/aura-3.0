@@ -296,15 +296,35 @@
           }
         }
       ]
+    },
+    "auto-20261205": {
+      "created_at": "2026-12-03T01:52:51Z",
+      "kit": "auto-20261205",
+      "room": "modular kitchen",
+      "style": "Warm modern",
+      "title": "Warm Kitchen",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ]
     }
   },
   "events": [
-    {
-      "at": "2026-11-28T03:50:44Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
     {
       "at": "2026-11-28T03:54:41Z",
       "day": "2026-11-29",
@@ -658,6 +678,12 @@
       "day": "2026-12-04",
       "result": "created",
       "kit": "auto-20261204"
+    },
+    {
+      "at": "2026-12-03T01:52:51Z",
+      "day": "2026-12-05",
+      "result": "created",
+      "kit": "auto-20261205"
     }
   ]
 }
