@@ -152,6 +152,15 @@
       "published_at": "2026-12-03T13:48:22Z",
       "caption_sha256": "6676ba7ce35e3ce70a34b1c092648e05a6a9b92901ce6a7368d1ef5a2bdc3b65",
       "permalink": "https://www.instagram.com/p/DgfRgjum4_F/"
+    },
+    "20261204-am-reel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261204",
+      "format": "reel",
+      "media_id": "18111455618346287",
+      "published_at": "2026-12-04T01:48:15Z",
+      "caption_sha256": "194b085a337c3dc3a74cbca1faa13f1d07e58a82dcd050505307f8af9d9e10ff",
+      "permalink": "https://www.instagram.com/reel/Dggj3A2Jx6J/"
     }
   }
 }
