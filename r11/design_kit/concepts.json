@@ -374,15 +374,35 @@
           }
         }
       ]
+    },
+    "auto-20261207": {
+      "created_at": "2026-12-05T01:52:26Z",
+      "kit": "auto-20261207",
+      "room": "kids bedroom",
+      "style": "Heritage classic",
+      "title": "Nostalgic Kids",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ]
     }
   },
   "events": [
-    {
-      "at": "2026-11-28T04:08:22Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
     {
       "at": "2026-11-28T04:50:55Z",
       "day": "2026-11-29",
@@ -736,6 +756,12 @@
       "day": "2026-12-06",
       "result": "created",
       "kit": "auto-20261206"
+    },
+    {
+      "at": "2026-12-05T01:52:26Z",
+      "day": "2026-12-07",
+      "result": "created",
+      "kit": "auto-20261207"
     }
   ]
 }
