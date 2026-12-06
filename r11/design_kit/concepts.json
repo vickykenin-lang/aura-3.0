@@ -802,5 +802,10 @@
       "result": "created",
       "kit": "auto-20261208"
     }
-  ]
+  ],
+  "views_tried": [],
+  "views_later": {
+    "at": "2026-12-06T11:37:09Z",
+    "error": "STUDIO_EDIT_CAP_LOW:0 left"
+  }
 }
