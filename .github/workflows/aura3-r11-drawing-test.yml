@@ -1,15 +1,22 @@
 name: AURA3 R11 Drawing test
 
-# Manual only: turns concept renders into line drawings through the content-studio Worker
-# (FLUX.2 klein reference edit) and force-pushes the render + drawing pairs to the orphan branch
-# r11/drawing-review for review (artifact storage is not reachable from the review session).
-# Posts nothing and never touches main. Run it on main: the Worker accepts OIDC tokens from main.
+# Manual only: sends concept renders to the content-studio Worker's FLUX.2 klein reference edit,
+# either as line drawings (tool: drawing) or as the other sides of the room for the 360 reel
+# (tool: views), and force-pushes the results to the orphan branch r11/drawing-review for review
+# (artifact storage is not reachable from the review session). Posts nothing and never touches main.
+# Run it on main or r11/design-kit: the Worker accepts OIDC tokens from those two refs only.
 on:
   workflow_dispatch:
     inputs:
       images:
         description: 'space-separated render paths'
         default: 'campaigns/r11/concepts/auto-20261126.jpg campaigns/r11/concepts/auto-20261127.jpg'
+      tool:
+        description: 'drawing or views'
+        default: 'drawing'
+      rooms:
+        description: 'views only: comma-separated room of each image, in order'
+        default: ''
 
 permissions:
   contents: write   # only to force-push the review branch r11/drawing-review
@@ -27,19 +34,29 @@ jobs:
         with:
           python-version: '3.12.14'
       - run: python -m pip install 'pillow>=11.3,<13' 'numpy>=2,<3'
-      - name: Make drawings
+      - name: Make test images
         env:
           IMAGES: ${{ inputs.images }}
+          TOOL: ${{ inputs.tool }}
+          ROOMS: ${{ inputs.rooms }}
         run: |
+          case "$TOOL" in drawing|views) ;; *) echo "unknown tool: $TOOL"; exit 1 ;; esac
+          args=()
+          if [ -n "$ROOMS" ]; then
+            IFS=',' read -ra rooms <<< "$ROOMS"
+            for r in "${rooms[@]}"; do args+=(--room "$r"); done
+          fi
           # shellcheck disable=SC2086  # IMAGES is a space-separated list of paths
-          python r11/design_kit/drawing.py $IMAGES --out drawing-out
-      - name: Push drawings to the review branch
+          python "r11/design_kit/$TOOL.py" $IMAGES "${args[@]}" --out drawing-out
+      - name: Push results to the review branch
         if: always()
+        env:
+          TOOL: ${{ inputs.tool }}
         run: |
           test -d drawing-out || exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -q --orphan r11/drawing-review
           git add drawing-out
-          git commit -q -m "Drawing test output, run $GITHUB_RUN_ID"
+          git commit -q -m "$TOOL test output, run $GITHUB_RUN_ID"
           git push -q -f origin HEAD:r11/drawing-review
