@@ -68,8 +68,9 @@ SIDES = {
 }
 DEFAULT_SIDES = ("the opposite wall of the room", "the window side of the room", "the entrance side of the room")
 PROMPT = ("Award-winning interior design portfolio photograph of {side}, in a premium {style} {room} {place}, designed "
-          "and styled by a luxury interior design studio. Style: {style_text}. This home uses {materials}, in a colour "
-          "palette of {colours}. {ceiling}layered textures, curated decor. Eye-level wide-angle architectural "
+          "and styled by a luxury interior design studio. Style: {style_text}. The room's finishes, the same on every "
+          "side: {finishes}. This home uses {materials}. {ceiling}layered textures, curated decor. Eye-level wide-angle "
+          "architectural "
           "photography, vertical composition, realistic natural light, realistic proportions and materials, high "
           "detail, sharp focus. No people. Absolutely no text, letters, logos or watermarks.")
 def _small(img: Image.Image) -> np.ndarray:
@@ -135,15 +136,32 @@ def sides_for(label: str | None) -> tuple[str, ...]:
     return SIDES.get(label or "", DEFAULT_SIDES)
 
 
-def side_prompts(room: str, label: str | None, style: str, style_text: str, tiles: list, split: list,
+FINISHES = ("walls", "floor", "ceiling", "curtains", "wood", "upholstery", "metal", "lighting")
+
+
+def describe_finishes(studio, render: Image.Image, parse_json, jpeg) -> str:
+    """The render's finishes in a few words each (vision model), so the other sides match it. Colour
+    names from the colour split alone were not enough: "olive" turned white sheers into green drapes."""
+    keys = ", ".join(FINISHES)
+    out = parse_json(studio.vision(
+        "Describe the finishes of this interior design photo for an architect who must design the other walls "
+        f"of the same room. For each of: {keys}, give 2 to 6 words with colour and material, like \"warm white "
+        "matte paint\" or \"light oak wide planks\"; write \"none\" if the photo does not show it. Reply with one "
+        f"JSON object only with exactly these keys: {keys}.", [jpeg(render, 85, 768)]))
+    parts = [f"{k} {str(out.get(k, '')).strip().lower()[:60]}" for k in FINISHES
+             if str(out.get(k, "")).strip() and str(out.get(k, "")).strip().lower() != "none"]
+    if len(parts) < 3:
+        raise ValueError("FINISHES_UNREADABLE")
+    return "; ".join(parts)
+
+
+def side_prompts(room: str, label: str | None, style: str, style_text: str, tiles: list, finishes: str,
                  setting: str | None = None) -> list[str]:
     materials = ", ".join(f"{t['name'].lower()} ({t['use'].lower()})" if t.get("use") else t["name"].lower() for t in tiles[:4])
-    colours = ", ".join(c["name"].lower() for c in split[:3])
     place = setting or "in a modern Delhi NCR apartment"
     ceiling = "" if setting else "Designer false ceiling with cove lighting, "
-    return [PROMPT.format(side=side, style=style, room=room, place=place, style_text=style_text,
-                          materials=materials or "natural materials", colours=colours or "warm neutrals",
-                          ceiling=ceiling) for side in sides_for(label)]
+    return [PROMPT.format(side=side, style=style, room=room, place=place, style_text=style_text, finishes=finishes,
+                          materials=materials or "natural materials", ceiling=ceiling) for side in sides_for(label)]
 
 
 def make_view(studio, render: Image.Image, prompt: str) -> Image.Image:
@@ -154,21 +172,29 @@ def make_view(studio, render: Image.Image, prompt: str) -> Image.Image:
     return Image.open(io.BytesIO(raw)).convert("RGB").resize((w, h), Image.LANCZOS)
 
 
+ATTEMPTS = 2   # per side; the Worker's edit cap is 8 a day
+
+
 def make_views(studio, render: Image.Image, room: str, prompts: list[str], parse_json, jpeg, qa=None,
-               log=None) -> list[Image.Image]:
-    """The views that pass every check, in turning order. qa(view) -> list of issues, extra checks."""
+               log=None) -> list[Image.Image] | None:
+    """One view per prompt, in turning order, each passing every check; None as soon as a side fails
+    ATTEMPTS times (the reel needs all of them). qa(view) -> list of issues: extra checks."""
     good = []
     for prompt in prompts:
-        view = make_view(studio, render, prompt)
-        issues = check_view(render, view)
-        if not issues:
-            issues = vision_check(studio, render, view, room, parse_json, jpeg)
-        if not issues and qa:
-            issues = qa(view)
-        if log is not None:
-            log.append({"side": prompt.split(" of ", 1)[1].split(":")[0][:40], "issues": issues})
-        if not issues:
-            good.append(view)
+        for _ in range(ATTEMPTS):
+            view = make_view(studio, render, prompt)
+            issues = check_view(render, view)
+            if not issues:
+                issues = vision_check(studio, render, view, room, parse_json, jpeg)
+            if not issues and qa:
+                issues = qa(view)
+            if log is not None:
+                log.append({"side": prompt.split(" of ", 1)[1].split(":")[0][:40], "issues": issues})
+            if not issues:
+                good.append(view)
+                break
+        else:
+            return None
     return good
 
 
@@ -190,9 +216,10 @@ def main(argv=None):
         spec = json.loads((here / "kits" / f"{stem}.json").read_text())
         room, style = log[stem]["room"], log[stem]["style"]
         label = next(lb for r, lb in ca.ROOMS if r == room)
-        prompts = side_prompts(room, label, style, ca.STYLE_GUIDE[style], spec["materials"]["tiles"],
-                               spec["materials"]["split"], ca.ROOM_SETTING.get(label))[:a.sides]
         render = Image.open(p).convert("RGB")
+        finishes = describe_finishes(studio, render, ca.parse_json, ca.jpeg)
+        prompts = side_prompts(room, label, style, ca.STYLE_GUIDE[style], spec["materials"]["tiles"],
+                               finishes, ca.ROOM_SETTING.get(label))[:a.sides]
         entry = {"room": room, "style": style, "prompts": prompts, "views": {}}
         strip = Image.new("RGB", (render.width * 4 + 72, render.height), "white")
         strip.paste(render, (0, 0))
@@ -206,11 +233,16 @@ def main(argv=None):
             issues = check_view(render, view)
             try:
                 issues += vision_check(studio, render, view, room, ca.parse_json, ca.jpeg)
+            except Exception as e:
+                issues.append(f"VISION_ERROR:{e}"[:120])
+            try:      # needs tesseract (OCR) like the content job
                 qa = ca.qa_image(studio, view, room)
                 if not qa["ok"]:
                     issues.append(f"QA:{qa['why']}:{json.dumps(qa.get('qa'))}"[:200])
+            except FileNotFoundError:
+                issues.append("QA_SKIPPED:no tesseract")
             except Exception as e:
-                issues.append(f"VISION_ERROR:{e}"[:120])
+                issues.append(f"QA_ERROR:{e}"[:120])
             view.save(out / f"{stem}-{name}.jpg", quality=92)
             strip.paste(view, (k * (render.width + 24), 0))
             entry["views"][name] = {"issues": issues, "metrics": view_metrics(render, view)}

@@ -2,7 +2,7 @@
 """R11 Design Kit builder (agent A5: packager).
 
 Input : one concept image + a kit spec JSON (zones, crops, copy).
-Output: 5 carousel slides (1080x1350 JPEG), an 8 s reel (1080x1920 MP4),
+Output: 5 carousel slides (1080x1350 JPEG), a 14-19 s reel (1080x1920 MP4),
         caption.txt and kit.json (sha256 of every file).
 
 All text, labels and the layout plan are drawn by code, never by an image
@@ -22,10 +22,16 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps, ImageStat
 
 W, H = 1080, 1350          # carousel slide (4:5)
-RW, RH, FPS, SECS = 1080, 1920, 30, 8.0   # reel (9:16)
+RW, RH, FPS = 1080, 1920, 30   # reel (9:16)
+# Reel length per style (founder, 6 Dec 2026: "reel ki length badao"; was 8 s). Each style's motion is
+# written for DESIGN_SECS and played over the reel's length; SECS, when set (tests), overrides the length.
+REEL_SECS = {"pan": 14.0, "detail_tour": 16.0, "room_360": 19.0, "sketch_reveal": 12.0}
+DESIGN_SECS = {"pan": 14.0, "detail_tour": 16.0, "room_360": 19.0, "sketch_reveal": 8.0}
+SECS = None
 SS = 2                     # supersampling for vector drawing
 SLIDES = 5
-BUILDER_VERSION = 4   # bump when output changes, so committed kits are rebuilt (2: music, 3: open reel text, 4: six music genres)
+BUILDER_VERSION = 5   # bump when output changes, so committed kits are rebuilt (2: music, 3: open reel text, 4: six music genres,
+#                       5: longer reels, 360 reel, Indian raga music)
 
 IVORY = (250, 247, 242)
 CHAR = (31, 41, 55)
@@ -601,7 +607,11 @@ def ease(t):
     return (1 - math.cos(math.pi * max(0.0, min(1.0, t)))) / 2
 
 
-REEL_STYLES = ("pan", "sketch_reveal", "detail_tour")
+REEL_STYLES = ("pan", "sketch_reveal", "detail_tour", "room_360")
+
+
+def reel_seconds(style: str) -> float:
+    return SECS or REEL_SECS[style]
 
 
 def _window(big, cx, cy, h):
@@ -631,82 +641,161 @@ def _tag_layer(text):
     return layer
 
 
-def build_reel(src, spec, out, drawing=None):
+def load_views(root: Path, spec: dict, src: Image.Image) -> list:
+    """The other sides of the room for the 360 reel (spec["views"]), each sized to the render."""
+    out = []
+    for v in spec.get("views", []):
+        p = root / v["path"]
+        if sha256(p) != v["sha256"]:
+            raise KitError("VIEW_SHA256_MISMATCH")
+        out.append((v["side"], Image.open(p).convert("RGB").resize(src.size, Image.LANCZOS)))
+    return out
+
+
+# 360 reel timeline (design seconds): the render, then each side of the room and back to the render,
+# with a whip pan between them, as if the camera turns once around inside the room
+HOLD_360, WHIP_360, INTRO_360 = 2.9, 0.5, 3.2
+
+
+def _drift(big, u):
+    """Full-height 9:16 window drifting left to right across the image (u: 0..1)."""
+    h = big.height
+    w = h * RW / RH
+    x0 = (big.width - w) * (0.12 + 0.76 * u)
+    return (x0, 0, x0 + w, h)
+
+
+def _whip(a, b, u):
+    """Frame u (0..1) of a whip pan from shot a to shot b (both RGBA, RW x RH): b slides in from the right,
+    with horizontal motion blur that peaks mid-way."""
+    k = int(150 * math.sin(math.pi * u)) // 2 * 2 + 1
+    x = int(round(ease(u) * RW))
+    strip = Image.new("RGBA", (2 * RW, RH))
+    strip.paste(a, (0, 0))
+    strip.paste(b, (RW, 0))
+    frame = strip.crop((x, 0, x + RW, RH))
+    if k > 3:
+        import numpy as np   # build-time only: the posting job installs Pillow alone and imports this module
+        arr = np.asarray(frame, dtype=np.float32)
+        pad = np.pad(arr, ((0, 0), (k // 2 + 1, k // 2), (0, 0)), mode="edge")
+        c = np.cumsum(pad, axis=1)
+        arr = (c[:, k:k + RW] - c[:, :RW]) / k
+        frame = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
+    return frame
+
+
+def build_reel(src, spec, out, drawing=None, views=None):
     style = spec.get("reel_style", "pan")
     if style not in REEL_STYLES:
         raise KitError(f"UNKNOWN_REEL_STYLE:{style}")
+    secs = reel_seconds(style)
+    scale = DESIGN_SECS[style] / secs                 # design time per real second
     big = src.resize((src.width * 2, src.height * 2), Image.LANCZOS)
     disc = spec["brand"]["disclosure"]
     end = end_layer(spec)
     scrim = reel_scrim()
-    pan_end, fade = 5.6, 0.45
+    fade = 0.6
     if style == "pan":
-        cards = [(c["start"], c["end"], card_layer(c["title"], c["sub"], disc)) for c in spec["reel"]["cards"]]
+        pan_end = 10.6
+        k = pan_end / 5.6                              # card times in specs were written for an 8 s reel
+        cards = [(c["start"] * k, c["end"] * k, card_layer(c["title"], c["sub"], disc)) for c in spec["reel"]["cards"]]
     elif style == "sketch_reveal":
+        pan_end, fade = 5.6, 0.45
         if drawing is None:
             raise KitError("DRAWING_REQUIRED:sketch_reveal reel")
         big_sketch = drawing.resize(big.size, Image.LANCZOS)
         c0 = spec["reel"]["cards"][0]
         cards = [(3.3, 5.5, card_layer(c0["title"], c0["sub"], disc))]
         tags = (_tag_layer("THE DRAWING"), _tag_layer("THE DESIGN"))
-    else:   # detail_tour
+    elif style == "detail_tour":
+        pan_end = 12.6
         c0 = spec["reel"]["cards"][0]
         items = spec["details"]["items"][:3]
-        seg = (pan_end - 1.5) / len(items)
-        cards = [(0.2, 1.45, card_layer(c0["title"], c0["sub"], disc))]
+        seg = (pan_end - 3.0) / len(items)
+        cards = [(0.3, 2.85, card_layer(c0["title"], c0["sub"], disc))]
         for i, it in enumerate(items):
-            a0 = 1.5 + i * seg
-            cards.append((a0 + 0.1, a0 + seg - 0.05, card_layer(it["title"], f"Detail {i + 1} of {len(items)}", disc)))
+            a0 = 3.0 + i * seg
+            cards.append((a0 + 0.15, a0 + seg - 0.1, card_layer(it["title"], f"Detail {i + 1} of {len(items)}", disc)))
+    else:   # room_360
+        if not views or len(views) < 3:
+            raise KitError("VIEWS_REQUIRED:room_360 reel")
+        shots = [("", big)] + [(side, v.resize(big.size, Image.LANCZOS)) for side, v in views[:3]] + [("", big)]
+        starts = [0.0]
+        for i in range(1, len(shots)):
+            starts.append(INTRO_360 + (i - 1) * (HOLD_360 + WHIP_360) + WHIP_360)
+        holds = [INTRO_360 - 0] + [HOLD_360] * (len(shots) - 2) + [1.5]
+        pan_end = starts[-1] + holds[-1]
+        c0, c1 = spec["reel"]["cards"][0], spec["reel"]["cards"][-1]
+        label = spec["hero"]["eyebrow"].split("·")[-1].strip().title()
+        cards = [(0.3, INTRO_360 - 0.1, card_layer(c0["title"], c0["sub"], disc))]
+        for i, (side, _) in enumerate(shots[1:-1], 1):
+            title = side[:1].upper() + side[1:]
+            cards.append((starts[i] + 0.25, starts[i] + HOLD_360 - 0.1, card_layer(title, f"{label} · 360° view", disc)))
+        cards.append((starts[-1] + 0.1, pan_end, card_layer(c1["title"], c1["sub"], disc)))
+        tags = [_tag_layer(f"360° VIEW  ·  {d}°") for d in (0, 90, 180, 270, 360)]
+
+        def shot_at(i, u):
+            return _shot(shots[i][1], _drift(shots[i][1], u))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import music   # original procedural score, one per kit (same kit id -> same audio)
     wav = Path(out).with_suffix(".music.wav")
-    music.write_wav(wav, music.render(spec["kit_id"], SECS))
+    music.write_wav(wav, music.render(spec["kit_id"], secs))
     cmd = ["ffmpeg", "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RW}x{RH}", "-r", str(FPS), "-i", "-",
            "-i", str(wav),
-           "-t", str(SECS), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high",
+           "-t", str(secs), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high",
            "-crf", "18", "-preset", "medium", "-c:a", "aac", "-b:a", "160k",
            "-movflags", "+faststart", str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    n = int(SECS * FPS)
+    n = int(round(secs * FPS))
     for i in range(n):
-        t = i / FPS
+        t = i / FPS * scale
         scrim_k = 1.0
         if style == "pan":
             p = ease(t / pan_end)
-            z = 1.0 + 0.10 * p
+            z = 1.0 + 0.14 * p
             h = big.height / z
             w = h * RW / RH
             x0 = (big.width - w) * p
-            y0 = (big.height - h) / 2
+            y0 = (big.height - h) * (0.5 - 0.15 * p)
             frame = _shot(big, (x0, y0, x0 + w, y0 + h))
         elif style == "sketch_reveal":
             win = _window(big, big.width / 2, big.height / 2, big.height / (1.0 + 0.07 * ease(t / pan_end)))
-            render, drawing = _shot(big, win), _shot(big_sketch, win)
+            render, drawing_shot = _shot(big, win), _shot(big_sketch, win)
             r = ease((t - 1.0) / 2.0)
             cut = int(RW * r)
-            frame = drawing.copy()
+            frame = drawing_shot.copy()
             if cut > 0:
                 frame.paste(render.crop((0, 0, cut, RH)), (0, 0))
                 if cut < RW:
                     ImageDraw.Draw(frame).line([(cut, 0), (cut, RH)], fill=(230, 196, 150, 255), width=6)
             scrim_k = r
-        else:
-            if t < 1.5:
-                win = _window(big, big.width / 2, big.height / 2, big.height / (1.0 + 0.05 * ease(t / 1.5)))
+        elif style == "detail_tour":
+            if t < 3.0:
+                win = _window(big, big.width / 2, big.height / 2, big.height / (1.0 + 0.06 * ease(t / 3.0)))
             else:
-                k = min(len(items) - 1, int((t - 1.5) / seg))
+                k = min(len(items) - 1, int((t - 3.0) / seg))
                 x0, y0, x1, y1 = [v * 2 for v in items[k]["box"]]
-                u = ease((t - 1.5 - k * seg) / seg)
-                hgt = max(1040.0, (y1 - y0) * 2.2) / (1.0 + 0.08 * u)
+                u = ease((t - 3.0 - k * seg) / seg)
+                hgt = max(1040.0, (y1 - y0) * 2.2) / (1.0 + 0.10 * u)
                 win = _window(big, (x0 + x1) / 2, (y0 + y1) / 2 + (y1 - y0) * 0.35, hgt)
             frame = _shot(big, win)
+        else:
+            k = max(j for j in range(len(shots)) if starts[j] - (WHIP_360 if j else 0) <= t)
+            if k > 0 and t < starts[k]:                          # whip from shot k-1 into shot k
+                u = (t - (starts[k] - WHIP_360)) / WHIP_360
+                frame = _whip(shot_at(k - 1, 1.0), shot_at(k, 0.0), u)
+            else:
+                frame = shot_at(k, min(1.0, (t - starts[k]) / holds[k]))
         frame = Image.alpha_composite(frame, _fade(scrim, scrim_k) if scrim_k < 1 else scrim)
         if style == "sketch_reveal" and t < pan_end:
             tag = tags[0] if t < 2.0 else tags[1]
             ta = min(1.0, t / 0.3, max(0.0, (3.2 - t) / 0.3)) if t >= 2.0 else min(1.0, t / 0.3, max(0.0, (2.0 - t) / 0.2))
             if ta > 0:
                 frame = Image.alpha_composite(frame, _fade(tag, ta))
+        if style == "room_360" and t < pan_end - fade:
+            k = max(j for j in range(len(shots)) if starts[j] - WHIP_360 / 2 <= t)
+            frame = Image.alpha_composite(frame, _fade(tags[k], min(1.0, t / 0.3)))
         for a0, b0, layer in cards:
             alpha = min(1.0, max(0.0, (t - a0) / 0.3), max(0.0, (b0 - t) / 0.3))
             if alpha > 0:
@@ -738,6 +827,7 @@ def build(root: Path, spec_path: Path, out_dir: Path, with_reel=True):
         raise KitError("SOURCE_SHA256_MISMATCH")
     src = Image.open(src_path).convert("RGB")
     drawing = load_drawing(root, spec, src)
+    views = load_views(root, spec, src)
     out_dir.mkdir(parents=True, exist_ok=True)
     template = spec.get("template", "concept_v1")
     if template == "concept_v1":
@@ -757,8 +847,9 @@ def build(root: Path, spec_path: Path, out_dir: Path, with_reel=True):
         outputs.append({"file": p.name, "kind": "carousel_slide", "width": W, "height": H})
     if with_reel:
         reel = out_dir / "reel.mp4"
-        build_reel(src, spec, reel, drawing)
-        outputs.append({"file": reel.name, "kind": "reel", "width": RW, "height": RH, "seconds": SECS})
+        build_reel(src, spec, reel, drawing, views)
+        outputs.append({"file": reel.name, "kind": "reel", "width": RW, "height": RH,
+                        "seconds": reel_seconds(spec.get("reel_style", "pan"))})
         (out_dir / "reel_caption.txt").write_text(spec["reel_caption"] + "\n", encoding="utf-8")
         outputs.append({"file": "reel_caption.txt", "kind": "reel_caption"})
     (out_dir / "caption.txt").write_text(spec["caption"] + "\n", encoding="utf-8")
@@ -771,7 +862,6 @@ def build(root: Path, spec_path: Path, out_dir: Path, with_reel=True):
         "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "spec": spec_path.name, "spec_sha256": sha256(spec_path),
         "source": spec["source"], "colour_split": palette, "outputs": outputs,
-        "pending_views": ["birdview (needs image generation)"],
     }
     (out_dir / "kit.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return manifest

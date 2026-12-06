@@ -657,17 +657,21 @@ DRAWING_FORMATS = False
 
 
 def formats_for(day: date) -> tuple[str, str]:
-    """Rotate the look of the posts: cover (render+drawing split or classic hero) and reel style."""
+    """Rotate the look of the posts: cover (render+drawing split or classic hero) and reel style. Every
+    other day the reel is the 360 view of the room (founder, 6 Dec 2026), in between detail tour or pan."""
     n = (day - date(2026, 1, 1)).days
+    reel = "room_360" if n % 2 == 0 else ("detail_tour", "pan")[(n // 2) % 2]
     if not DRAWING_FORMATS:
-        return "hero", ("detail_tour", "pan")[n % 2]
+        return "hero", reel
     return ("split" if n % 2 == 0 else "hero"), REEL_ORDER[n % len(REEL_ORDER)]
 
 
 def build_spec(kit, image_rel, image_sha, label, brief, details, tiles, split, model, style="",
-               cover="hero", reel_style="pan", drawing=None) -> dict:
+               cover="hero", reel_style="pan", drawing=None, views=None) -> dict:
     carousel, reel = captions(brief)
     extra = {"drawing": drawing} if drawing else {}
+    if views:
+        extra["views"] = views
     return {**extra,
         "schema_version": 1, "template": "auto_v1", "cover": cover, "reel_style": reel_style,
         "kit_id": f"r11-kit-{kit}", "status": "AUTO_GENERATED",
@@ -717,6 +721,34 @@ def line_drawing(root: Path, studio, img: Image.Image, kit: str, room: str) -> d
             "provenance": "AI line drawing of the concept render (FLUX.2 klein 4B)"}
 
 
+def room_views(root: Path, studio, img: Image.Image, kit: str, room: str, label: str, style: str,
+               tiles: list) -> list[dict] | None:
+    """The other three sides of the room for the 360 reel (views.py), saved next to the render; None when
+    a side does not pass its checks. Quota or model errors propagate (AgentError): try again later."""
+    import views as vw
+    try:
+        finishes = vw.describe_finishes(studio, img, parse_json, jpeg)
+    except ValueError:
+        return None
+    prompts = vw.side_prompts(room, label, style, STYLE_GUIDE[style], tiles, finishes, ROOM_SETTING.get(label))
+
+    def strict(view):
+        res = qa_image(studio, view, room)
+        return [] if res["ok"] else [res["why"]]
+
+    good = vw.make_views(studio, img, room, prompts, parse_json, jpeg, strict)
+    if not good:
+        return None
+    out = []
+    for i, (view, side) in enumerate(zip(good, vw.sides_for(label)), 1):
+        rel = f"{CONCEPTS}/{kit}-side{i}.jpg"
+        view.save(root / rel, "JPEG", quality=92, subsampling=0)
+        out.append({"path": rel, "sha256": hashlib.sha256((root / rel).read_bytes()).hexdigest(),
+                    "side": side.split(":")[0].removeprefix("the "),
+                    "provenance": "AI-generated side of the same room for the 360 reel (FLUX.2 klein 4B)"})
+    return out
+
+
 def create_concept(root: Path, studio, day: date, slots: list[str], render_check=None, shift=0) -> dict:
     kit = f"auto-{day:%Y%m%d}"
     room, label, style = topic_for(day, shift)
@@ -746,8 +778,17 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
             drawing = line_drawing(root, studio, img, kit, room)
             if drawing is None:   # no drawing good enough today: the classic formats instead
                 cover, reel_style = "hero", "detail_tour" if reel_style == "sketch_reveal" else reel_style
+        views, views_status = None, None
+        if reel_style == "room_360":
+            try:
+                views = room_views(root, studio, img, kit, room, label, style, tiles)
+                views_status = "made" if views else "failed"
+            except AgentError:    # quota or model trouble: classic reel now, views may follow (backfill_views)
+                views_status = "quota"
+            if not views:
+                reel_style = "detail_tour"
         spec = build_spec(kit, image_rel, image_sha, label, brief, details, tiles, split, "FLUX.2 klein 9B", style,
-                          cover, reel_style, drawing)
+                          cover, reel_style, drawing, views)
         save(spec_path, spec)
         if render_check:          # build the slides once now, so a layout problem fails here, not at post time
             render_check(root, spec_path)
@@ -771,7 +812,46 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
     sched["items"].sort(key=lambda i: i["at"])
     save(root / SCHEDULE, sched)
     return {"kit": kit, "room": room, "style": style, "title": brief["title"], "slots": slots,
-            "image_attempts": attempts}
+            "image_attempts": attempts, "views": views_status}
+
+
+VIEWS_LEAD = timedelta(minutes=30)
+
+
+def backfill_views(root: Path, studio, now: datetime, log: dict) -> str | None:
+    """A concept whose day calls for the 360 reel but that has no views yet (made before the 360 reel
+    existed, or the AI quota ran out at the time) gets them while its reel has not gone out: one kit per
+    run, each kit tried once (a failed side is not retried). Returns the kit that got its views."""
+    sched = load(root / SCHEDULE, {"items": []})
+    done = load(root / "r11/design_kit/published.json", {"items": {}})["items"]
+    tried = log.setdefault("views_tried", [])
+    for item in sched["items"]:
+        kit = item["kit"]
+        if item["format"] != "reel" or not re.fullmatch(r"auto-\d{8}", kit) or kit in tried \
+                or done.get(item["id"], {}).get("status") in ("PUBLISHED", "RECOVERED") \
+                or datetime.fromisoformat(item["at"]) < now + VIEWS_LEAD \
+                or formats_for(datetime.strptime(kit[5:], "%Y%m%d").date())[1] != "room_360":
+            continue
+        spec_path = root / SPECS / f"{kit}.json"
+        info = log["concepts"].get(kit, {})
+        if not spec_path.exists() or not info.get("room") or not info.get("style"):
+            continue
+        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        if spec.get("views") or spec.get("reel_style") == "room_360":
+            continue
+        src = root / spec["source"]["path"]
+        if hashlib.sha256(src.read_bytes()).hexdigest() != spec["source"]["sha256"]:
+            continue
+        label = next((lb for r, lb in ROOMS if r == info["room"]), None)
+        img = Image.open(src).convert("RGB")
+        views = room_views(root, studio, img, kit, info["room"], label, info["style"], spec["materials"]["tiles"])
+        tried.append(kit)
+        if not views:
+            return None
+        spec["views"], spec["reel_style"] = views, "room_360"
+        save(spec_path, spec)
+        return kit
+    return None
 
 
 def run(root: Path, studio, now: datetime, render_check=None, max_new=1) -> dict:
@@ -786,12 +866,26 @@ def run(root: Path, studio, now: datetime, render_check=None, max_new=1) -> dict
             info = create_concept(root, studio, day, slots, render_check, shift=rejected)
             log["concepts"][info["kit"]] = {"created_at": at, **info}
             log["events"].append({"at": at, "day": str(day), "result": "created", "kit": info["kit"]})
+            if info.get("views") == "failed":
+                log.setdefault("views_tried", []).append(info["kit"])
             done.append(info["kit"])
         except Exception as e:  # any failure is logged; posting of existing items is never blocked
             log["events"].append({"at": at, "day": str(day), "result": "failed",
                                   "error": f"{type(e).__name__}: {e}"[:300]})
         log["events"] = log["events"][-60:]
         save(root / LOG, log)
+    at = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        kit = backfill_views(root, studio, now, log)
+        if kit:
+            log["events"].append({"at": at, "result": "views_added", "kit": kit})
+    except AgentError as e:   # quota: the kit is tried again in a later run (one note, not an event per hour)
+        log["views_later"] = {"at": at, "error": str(e)[:200]}
+    except Exception as e:  # never blocks posting
+        log["events"].append({"at": at, "result": "views_failed", "error": f"{type(e).__name__}: {e}"[:300]})
+    log["views_tried"] = log.get("views_tried", [])[-30:]
+    log["events"] = log["events"][-60:]
+    save(root / LOG, log)
     fillers = fill_gaps(root, now)
     if fillers:
         at = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

@@ -30,9 +30,29 @@ BRIEF = {"title": "Calm Japandi living", "subtitle": "Oak, linen and soft light 
          "hashtags": ["JapandiInterior", "LivingRoomDesign", "bad tag!"]}
 
 
+def shuffled(img, k, n=4):
+    """A stand-in for another side of the room: the render's tiles in another order (same palette,
+    different layout)."""
+    import random
+    w, h = img.size
+    tw, th = w // n, h // n
+    tiles = [img.crop((c * tw, r * th, (c + 1) * tw, (r + 1) * th)) for r in range(n) for c in range(n)]
+    random.Random(k).shuffle(tiles)
+    out = Image.new("RGB", (tw * n, th * n))
+    for i, t in enumerate(tiles):
+        out.paste(t, ((i % n) * tw, (i // n) * th))
+    return out.resize((w, h))
+
+
+FINISHES = {"walls": "warm white matte paint", "floor": "light oak wide planks", "ceiling": "white cove false ceiling",
+            "curtains": "white linen sheers", "wood": "light oak", "upholstery": "beige linen", "metal": "none",
+            "lighting": "warm cove light"}
+
+
 class FakeStudio:
     def __init__(self, brief=None, qa=None, image_fail=0, design_fail=0):
         self.brief, self.qa, self.calls = brief or BRIEF, qa, []
+        self.view_prompts, self.copy_views, self.view_error = [], False, None
         self.design_fail = design_fail
         self.image_fail = image_fail
         src = Image.open(REPO_ROOT / "campaigns/r11/first-post.jpg").convert("RGB")
@@ -44,10 +64,21 @@ class FakeStudio:
         self.calls.append("text")
         return json.dumps(self.brief)
 
-    def image(self, prompt, width=1024, height=1280):
+    def image(self, prompt, width=1024, height=1280, reference=None):
         self.calls.append("image")
         self.last_prompt = prompt
         return self.img
+
+    def view(self, prompt, reference=None, width=1024, height=1280):
+        if self.view_error:
+            raise ca.AgentError(self.view_error)
+        self.calls.append("view")
+        self.view_prompts.append(prompt)
+        src = Image.open(io.BytesIO(self.img)).convert("RGB")
+        out = src if self.copy_views else shuffled(src, self.calls.count("view"))
+        buf = io.BytesIO()
+        out.resize((width, height)).save(buf, "JPEG", quality=92)
+        return buf.getvalue()
 
     def drawing(self, prompt, reference, width=1024, height=1280):
         self.calls.append("drawing")
@@ -62,6 +93,11 @@ class FakeStudio:
 
     def vision(self, prompt, images, schema=None, max_tokens=500):
         self.calls.append("vision")
+        if "Describe the finishes" in prompt:
+            return json.dumps(FINISHES)
+        if "should show another side of the same room" in prompt:
+            return json.dumps({"same_design": True, "different_view": True, "photorealistic": True,
+                               "distorted_or_broken_objects": False, "people_present": False, "text_present": False})
         if "should be a line drawing" in prompt:
             return json.dumps({"clean_line_drawing": True, "same_room": True, "text_present": False})
         if "designer checklist" in prompt:
@@ -89,6 +125,11 @@ class FakeStudio:
         mats = ["Linen fabric", "Oak wood", "Matte plaster", "Jute", "Sheer curtain", "Marble"]
         return json.dumps({"swatches": [{"letter": "ABCDEF"[i], "material": m, "use": "Wall", "confident": True}
                                         for i, m in enumerate(mats)]})
+
+
+def ca_views():
+    import views
+    return views
 
 
 class ContentAgentTests(unittest.TestCase):
@@ -256,7 +297,10 @@ class ContentAgentTests(unittest.TestCase):
         from datetime import date
         days = [date(2026, 12, 1) + timedelta(days=k) for k in range(6)]
         seen = {ca.formats_for(d) for d in days}
-        self.assertEqual(seen, {("hero", "detail_tour"), ("hero", "pan")})   # drawing formats off
+        self.assertEqual(seen, {("hero", "room_360"), ("hero", "detail_tour"), ("hero", "pan")})   # drawing formats off
+        # the 360 reel every other day, the classic reels in between
+        self.assertTrue(all((ca.formats_for(a)[1] == "room_360") != (ca.formats_for(b)[1] == "room_360")
+                            for a, b in zip(days, days[1:])))
         with mock.patch.object(ca, "DRAWING_FORMATS", True):
             seen = {ca.formats_for(d) for d in days}
         self.assertEqual({c for c, _ in seen}, {"split", "hero"})
@@ -300,6 +344,75 @@ class ContentAgentTests(unittest.TestCase):
             spec = json.loads((self.root / ca.SPECS / f"{kit}.json").read_text())
             self.assertEqual((spec["cover"], spec["reel_style"]), ("hero", "detail_tour"))
             self.assertNotIn("drawing", spec)
+
+    def test_c6m_room_360_day_gets_three_sides(self):
+        now = datetime(2026, 11, 25, 3, 0, tzinfo=IST)      # 25 Nov: a 360 day, reel at 07:00
+        self.assertEqual(ca.formats_for(now.date())[1], "room_360")
+        st = FakeStudio()
+        ca.run(self.root, st, now, ca.render_check)
+        kit = "auto-20261125"
+        spec_path = self.root / ca.SPECS / f"{kit}.json"
+        spec = json.loads(spec_path.read_text())
+        self.assertEqual(spec["reel_style"], "room_360")
+        self.assertEqual([v["path"] for v in spec["views"]], [f"{ca.CONCEPTS}/{kit}-side{i}.jpg" for i in (1, 2, 3)])
+        room, label, style = ca.topic_for(now.date())
+        import views as vw
+        self.assertEqual([v["side"] for v in spec["views"]],
+                         [s.split(":")[0].removeprefix("the ") for s in vw.sides_for(label)])
+        self.assertEqual(st.calls.count("view"), 3)
+        self.assertTrue(all("light oak wide planks" in p and ca.STYLE_GUIDE[style] in p for p in st.view_prompts))
+        self.assertEqual(json.loads((self.root / ca.LOG).read_text())["concepts"][kit]["views"], "made")
+        out = Path(self.tmp.name) / "kit"
+        build_kit.build(self.root, spec_path, out, with_reel=False)      # the sides load (hashes match)
+        self.assertEqual(review_kit.review(out, spec_path)["deterministic_issues"], [])
+
+    def test_c6n_sides_that_copy_the_render_fall_back_once(self):
+        now = datetime(2026, 11, 25, 3, 0, tzinfo=IST)
+        st = FakeStudio()
+        st.copy_views = True                                  # the "other side" is the same photo: rejected
+        ca.run(self.root, st, now, ca.render_check)
+        kit = "auto-20261125"
+        spec = json.loads((self.root / ca.SPECS / f"{kit}.json").read_text())
+        self.assertEqual(spec["reel_style"], "detail_tour")
+        self.assertNotIn("views", spec)
+        self.assertEqual(st.calls.count("view"), ca_views().ATTEMPTS)   # gave up on the first side
+        self.assertFalse(list((self.root / ca.CONCEPTS).glob(f"{kit}-side*")))
+        log = json.loads((self.root / ca.LOG).read_text())
+        self.assertEqual((log["concepts"][kit]["views"], log["views_tried"]), ("failed", [kit]))
+        st2 = FakeStudio()                                    # a failed kit is not tried again
+        ca.run(self.root, st2, now, ca.render_check)
+        self.assertEqual(st2.calls.count("view"), 0)
+
+    def test_c6o_sides_added_later_after_quota(self):
+        now = datetime(2026, 11, 25, 3, 0, tzinfo=IST)
+        kit = "auto-20261125"
+        spec_path = self.root / ca.SPECS / f"{kit}.json"
+        st = FakeStudio()
+        st.view_error = "STUDIO_429:daily_cap_reached"
+        out = ca.run(self.root, st, now, ca.render_check)
+        self.assertEqual(out["created"], [kit])
+        self.assertEqual(json.loads(spec_path.read_text())["reel_style"], "detail_tour")
+        log = json.loads((self.root / ca.LOG).read_text())
+        self.assertEqual(log["concepts"][kit]["views"], "quota")
+        self.assertNotIn(kit, log.get("views_tried", []))
+        self.assertIn("daily_cap_reached", log["views_later"]["error"])
+        # too close to the 07:00 reel, or already posted: left alone
+        late = FakeStudio()
+        self.assertIsNone(ca.backfill_views(self.root, late, datetime(2026, 11, 25, 6, 40, tzinfo=IST), {"concepts": log["concepts"]}))
+        ca.save(self.root / "r11/design_kit/published.json",
+                {"items": {"20261125-am-reel": {"status": "PUBLISHED"}}})
+        self.assertIsNone(ca.backfill_views(self.root, late, now, {"concepts": log["concepts"]}))
+        self.assertEqual(late.calls.count("view"), 0)
+        (self.root / "r11/design_kit/published.json").unlink()
+        # quota back: the next run gives the pending reel its sides
+        st2 = FakeStudio()
+        ca.run(self.root, st2, now, ca.render_check)
+        spec = json.loads(spec_path.read_text())
+        self.assertEqual((spec["reel_style"], len(spec["views"])), ("room_360", 3))
+        self.assertEqual(st2.calls.count("view"), 3)
+        log = json.loads((self.root / ca.LOG).read_text())
+        self.assertIn({"at": "2026-11-24T21:30:00Z", "result": "views_added", "kit": kit}, log["events"])
+        build_kit.build(self.root, spec_path, Path(self.tmp.name) / "kit", with_reel=False)
 
     def test_c6l_rejected_topic_moves_to_another_room(self):
         now = datetime(2026, 11, 23, 10, 30, tzinfo=IST)

@@ -28,10 +28,35 @@ def line_art(path, size=(1024, 1280)):
     return {"path": str(path), "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(), "provenance": "test"}
 
 
-def write_spec(tmp, mutate=None, drawing=False):
+def side_views(tmp):
+    """Stand-ins for the AI sides of the room: the render cut into tiles and shuffled (same palette,
+    different layout), one shuffle per side."""
+    import hashlib
+    import random
+    from PIL import Image
+    src = Image.open(ROOT / json.loads(SPEC.read_text(encoding="utf-8"))["source"]["path"]).convert("RGB")
+    w, h = src.size
+    tw, th = w // 4, h // 4
+    out = []
+    for k, side in enumerate(("wardrobe wall", "window side", "entrance side"), 1):
+        tiles = [src.crop((c * tw, r * th, (c + 1) * tw, (r + 1) * th)) for r in range(4) for c in range(4)]
+        random.Random(k).shuffle(tiles)
+        page = Image.new("RGB", (tw * 4, th * 4))
+        for i, t in enumerate(tiles):
+            page.paste(t, ((i % 4) * tw, (i // 4) * th))
+        path = Path(tmp) / f"side{k}.jpg"
+        page.save(path, "JPEG", quality=90)
+        out.append({"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "side": side,
+                    "provenance": "test"})
+    return out
+
+
+def write_spec(tmp, mutate=None, drawing=False, views=False):
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
     if drawing:
         spec["drawing"] = line_art(Path(tmp) / "drawing.jpg")
+    if views:
+        spec["views"] = side_views(tmp)
     if mutate:
         mutate(spec)
     p = Path(tmp) / "spec.json"
@@ -114,7 +139,7 @@ class BuildTests(unittest.TestCase):
         r = review_kit.review(self.out, SPEC, reader=missing)
         self.assertEqual((r["verdict"], r["deterministic_issues"]), ("REJECTED", ["OCR_UNAVAILABLE"]))
 
-    @unittest.skipUnless(os.environ.get("RUN_REEL"), "set RUN_REEL=1 to render the 8 s reel")
+    @unittest.skipUnless(os.environ.get("RUN_REEL"), "set RUN_REEL=1 to render the reel")
     def test_b6_reel_format(self):
         self.assertEqual(review_kit.check_reel(self.out / "reel.mp4"), [])
 
@@ -137,14 +162,17 @@ class ReelAudioTests(unittest.TestCase):
                             str(loud)], check=True)
             self.assertEqual(review_kit.check_reel(loud), [])
 
-    def test_a3_six_genres_rotate_and_all_play(self):
+    def test_a3_ragas_and_instruments_rotate_and_all_play(self):
         import subprocess
         from datetime import date, timedelta
         import music
         days = [(date(2026, 11, 30) + timedelta(days=k)).strftime("%Y%m%d") for k in range(12)]
-        genres = [music.params(f"r11-kit-auto-{d}")["genre"] for d in days]
-        self.assertEqual(set(genres[:6]), set(music.GENRES))
-        self.assertTrue(all(a != b for a, b in zip(genres, genres[1:])))   # never the same two days running
+        ps = [music.params(f"r11-kit-auto-{d}") for d in days]
+        ragas = [p["raga"] for p in ps]
+        self.assertEqual(set(ragas), set(music.RAGA_ORDER))        # 12 days, 12 different ragas
+        self.assertEqual({p["lead"] for p in ps[:5]}, set(music.LEADS))
+        self.assertTrue(all(a != b for a, b in zip(ragas, ragas[1:])))     # never the same two days running
+        self.assertTrue(all(a["lead"] != b["lead"] for a, b in zip(ps, ps[1:])))
         with tempfile.TemporaryDirectory() as tmp:
             for d in days[:6]:
                 wav, mp4 = Path(tmp) / f"{d}.wav", Path(tmp) / f"{d}.mp4"
@@ -153,6 +181,20 @@ class ReelAudioTests(unittest.TestCase):
                                 "-i", str(wav), "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
                                 str(mp4)], check=True)
                 self.assertEqual(review_kit.check_reel(mp4), [], music.params(f"r11-kit-auto-{d}")["genre"])
+
+    def test_a4_tune_fills_the_longer_reels(self):
+        import numpy as np
+        import music
+        for style in build_kit.REEL_STYLES:
+            self.assertGreaterEqual(build_kit.reel_seconds(style), 12, style)
+            self.assertLessEqual(build_kit.reel_seconds(style), 20, style)
+        self.assertEqual(build_kit.reel_seconds("room_360"), 19.0)
+        a = music.render("r11-kit-auto-20261207", 19.0)
+        self.assertEqual(a.shape, (int(19.0 * music.SR), 2))
+        # music plays through the reel, not only at the start: every 2 s window has sound until the fade
+        win = int(2 * music.SR)
+        rms = [float(np.sqrt((a[i:i + win] ** 2).mean())) for i in range(0, len(a) - 2 * win, win)]
+        self.assertGreater(min(rms), 0.02, rms)
 
     def test_a2_music_is_deterministic_and_varies_by_kit(self):
         import music
@@ -183,12 +225,27 @@ class FormatTests(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("RUN_REEL"), "set RUN_REEL=1 to render reels")
     def test_f3_every_reel_style_renders(self):
+        import subprocess
         for style in build_kit.REEL_STYLES:
             with tempfile.TemporaryDirectory() as tmp:
-                spec = write_spec(tmp, lambda s, st=style: s.update(reel_style=st), drawing=True)
+                spec = write_spec(tmp, lambda s, st=style: s.update(reel_style=st), drawing=True, views=True)
                 out = Path(tmp) / "kit"
                 build_kit.build(ROOT, spec, out, with_reel=True)
                 self.assertEqual(review_kit.check_reel(out / "reel.mp4"), [], style)
+                secs = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                                             "csv=p=0", str(out / "reel.mp4")], capture_output=True, text=True,
+                                            check=True).stdout)
+                self.assertAlmostEqual(secs, build_kit.reel_seconds(style), delta=0.2, msg=style)
+
+    def test_f5_room_360_needs_the_sides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = write_spec(tmp, lambda s: s.update(reel_style="room_360"))
+            with self.assertRaisesRegex(build_kit.KitError, "VIEWS_REQUIRED"):
+                build_kit.build(ROOT, spec, Path(tmp) / "kit", with_reel=True)
+            spec = write_spec(tmp, lambda s: s.update(reel_style="room_360"), views=True)
+            Path(json.loads(spec.read_text())["views"][1]["path"]).write_bytes(b"changed")
+            with self.assertRaisesRegex(build_kit.KitError, "VIEW_SHA256_MISMATCH"):
+                build_kit.build(ROOT, spec, Path(tmp) / "kit", with_reel=False)
 
     def test_f4_unknown_reel_style_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
