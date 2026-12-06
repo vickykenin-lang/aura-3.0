@@ -220,9 +220,11 @@ class Studio:
         body = {"prompt": prompt, "image_b64": base64.b64encode(reference).decode(), "width": width, "height": height}
         return base64.b64decode(self._post("/drawing", body)["image_b64"])
 
-    def view(self, prompt, reference: bytes, width=1024, height=1280) -> bytes:
-        """Another side of the same room (360 reel), from the render as a style reference."""
-        body = {"prompt": prompt, "image_b64": base64.b64encode(reference).decode(), "width": width, "height": height}
+    def view(self, prompt, reference: bytes | None = None, width=1024, height=1280) -> bytes:
+        """Another side of the room for the 360 reel (FLUX.2 klein 4B; text only unless a reference is given)."""
+        body = {"prompt": prompt, "width": width, "height": height}
+        if reference:
+            body["image_b64"] = base64.b64encode(reference).decode()
         return base64.b64decode(self._post("/view", body)["image_b64"])
 
 

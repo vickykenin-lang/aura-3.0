@@ -14,11 +14,8 @@ on:
       tool:
         description: 'drawing or views'
         default: 'drawing'
-      rooms:
-        description: 'views only: comma-separated room of each image, in order'
-        default: ''
       options:
-        description: 'views only: extra flags, e.g. --big --sides 2'
+        description: 'views only: extra flags, e.g. --sides 2'
         default: ''
 
 permissions:
@@ -41,17 +38,12 @@ jobs:
         env:
           IMAGES: ${{ inputs.images }}
           TOOL: ${{ inputs.tool }}
-          ROOMS: ${{ inputs.rooms }}
           OPTIONS: ${{ inputs.options }}
         run: |
           case "$TOOL" in drawing|views) ;; *) echo "unknown tool: $TOOL"; exit 1 ;; esac
           args=()
-          if [ -n "$ROOMS" ]; then
-            IFS=',' read -ra rooms <<< "$ROOMS"
-            for r in "${rooms[@]}"; do args+=(--room "$r"); done
-          fi
           for o in $OPTIONS; do
-            case "$o" in --big|--sides|[0-9]) args+=("$o") ;; *) echo "unknown option: $o"; exit 1 ;; esac
+            case "$o" in --sides|[0-9]) args+=("$o") ;; *) echo "unknown option: $o"; exit 1 ;; esac
           done
           # shellcheck disable=SC2086  # IMAGES is a space-separated list of paths
           python "r11/design_kit/$TOOL.py" $IMAGES "${args[@]}" --out drawing-out

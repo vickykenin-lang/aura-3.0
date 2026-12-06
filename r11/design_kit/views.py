@@ -1,16 +1,18 @@
 """Other sides of a concept room, for the 360-degree reel (founder, 6 Dec 2026: "360 view add karo").
 
-The accepted render goes to FLUX.2 klein 4B as a style reference (the content-studio Worker's
-reference-edit endpoint /view) with a prompt for each of the room's other three sides, furnished the
-way a designer would (bedroom: wardrobe wall, window side, dresser side). With the render itself that
-makes four views, and the reel whip-pans through them as if the camera turns around inside the room.
+Each of the room's other three sides is drawn by FLUX.2 klein 4B from a prompt (the content-studio
+Worker's /view endpoint): the side's own furniture, the way a designer would do it (bedroom: wardrobe
+wall, window side, dresser side), in the concept's style, materials and colours. Giving the model the
+render as a reference image does not work: tested 6 Dec 2026 with klein 4B and 9B, it kept the
+render's camera and only swapped furniture. With the render itself that makes four views, and the reel
+whip-pans through them as if the camera turns around inside the room.
 
-Each view is checked in code (a new composition, not a copy or mirror of the render; same colour
-palette; not blank) and by the vision model (same design, a different side of the room,
-photorealistic, nothing broken, no people or text). A view that fails is left out; the 360 reel needs
-all three.
+Each view is checked in code (a new composition, not a copy or mirror of the render; similar colour
+palette; not blank) and by the vision model (same design as the render, a different side of the room,
+photorealistic, nothing broken, no people or text); the content agent adds its strict image QA. A view
+that fails is left out; the 360 reel needs all three.
 
-    python r11/design_kit/views.py campaigns/r11/concepts/auto-20261206.jpg --room "dining area|Dining" --out out
+    python r11/design_kit/views.py campaigns/r11/concepts/auto-20261204.jpg --out out
 """
 from __future__ import annotations
 
@@ -65,23 +67,11 @@ SIDES = {
                    "the door side: a luggage bench, a wall mirror and the room door"),
 }
 DEFAULT_SIDES = ("the opposite wall of the room", "the window side of the room", "the entrance side of the room")
-PROMPT = ("Image 0 shows a {room} designed by a luxury interior design studio. Use image 0 only as the reference "
-          "for the interior style, colour palette, materials, flooring, wall finishes, ceiling design and lighting. "
-          "Create a new eye-level photograph of {side}, in this same {room}. The camera points at that side, so the "
-          "composition is completely different from image 0 and the main furniture of image 0 is not in focus. "
-          "Photorealistic wide-angle architectural photograph, vertical composition, realistic proportions, sharp "
-          "focus. No people, no text, no letters, no logos.")
-REF_MAX = 511   # Workers AI: every input image must be smaller than 512 x 512
-
-
-def reference_jpeg(img: Image.Image) -> bytes:
-    ref = img.convert("RGB")
-    ref.thumbnail((REF_MAX, REF_MAX), Image.LANCZOS)
-    buf = io.BytesIO()
-    ref.save(buf, "JPEG", quality=90)
-    return buf.getvalue()
-
-
+PROMPT = ("Award-winning interior design portfolio photograph of {side}, in a premium {style} {room} {place}, designed "
+          "and styled by a luxury interior design studio. Style: {style_text}. This home uses {materials}, in a colour "
+          "palette of {colours}. {ceiling}layered textures, curated decor. Eye-level wide-angle architectural "
+          "photography, vertical composition, realistic natural light, realistic proportions and materials, high "
+          "detail, sharp focus. No people. Absolutely no text, letters, logos or watermarks.")
 def _small(img: Image.Image) -> np.ndarray:
     return np.asarray(img.convert("RGB").resize((64, 80), Image.BILINEAR), dtype=float)
 
@@ -145,26 +135,38 @@ def sides_for(label: str | None) -> tuple[str, ...]:
     return SIDES.get(label or "", DEFAULT_SIDES)
 
 
-def make_view(studio, render: Image.Image, room: str, side: str, big: bool = False) -> Image.Image:
+def side_prompts(room: str, label: str | None, style: str, style_text: str, tiles: list, split: list,
+                 setting: str | None = None) -> list[str]:
+    materials = ", ".join(f"{t['name'].lower()} ({t['use'].lower()})" if t.get("use") else t["name"].lower() for t in tiles[:4])
+    colours = ", ".join(c["name"].lower() for c in split[:3])
+    place = setting or "in a modern Delhi NCR apartment"
+    ceiling = "" if setting else "Designer false ceiling with cove lighting, "
+    return [PROMPT.format(side=side, style=style, room=room, place=place, style_text=style_text,
+                          materials=materials or "natural materials", colours=colours or "warm neutrals",
+                          ceiling=ceiling) for side in sides_for(label)]
+
+
+def make_view(studio, render: Image.Image, prompt: str) -> Image.Image:
     w, h = render.size
     scale = 1024 / max(w, h) if max(w, h) > 1024 else 1
     ow, oh = int(w * scale) // 16 * 16, int(h * scale) // 16 * 16
-    prompt, ref = PROMPT.format(room=room, side=side), reference_jpeg(render)
-    raw = studio.image(prompt, ow, oh, reference=ref) if big else studio.view(prompt, ref, ow, oh)
+    raw = studio.view(prompt, None, ow, oh)
     return Image.open(io.BytesIO(raw)).convert("RGB").resize((w, h), Image.LANCZOS)
 
 
-def make_views(studio, render: Image.Image, room: str, label: str | None, parse_json, jpeg,
+def make_views(studio, render: Image.Image, room: str, prompts: list[str], parse_json, jpeg, qa=None,
                log=None) -> list[Image.Image]:
-    """The views that pass every check, in turning order."""
+    """The views that pass every check, in turning order. qa(view) -> list of issues, extra checks."""
     good = []
-    for side in sides_for(label):
-        view = make_view(studio, render, room, side)
+    for prompt in prompts:
+        view = make_view(studio, render, prompt)
         issues = check_view(render, view)
         if not issues:
             issues = vision_check(studio, render, view, room, parse_json, jpeg)
+        if not issues and qa:
+            issues = qa(view)
         if log is not None:
-            log.append({"side": side.split(":")[0], "issues": issues})
+            log.append({"side": prompt.split(" of ", 1)[1].split(":")[0][:40], "issues": issues})
         if not issues:
             good.append(view)
     return good
@@ -172,33 +174,41 @@ def make_views(studio, render: Image.Image, room: str, label: str | None, parse_
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("images", nargs="+")
-    ap.add_argument("--room", action="append", help="room of each image, in order, as 'room|Label'")
+    ap.add_argument("images", nargs="+", help="concept renders campaigns/r11/concepts/auto-YYYYMMDD.jpg")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--big", action="store_true", help="FLUX.2 klein 9B (the /image endpoint) instead of 4B")
     ap.add_argument("--sides", type=int, default=3, help="how many sides per image")
     a = ap.parse_args(argv)
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from content_agent import Studio, jpeg, parse_json
+    here = Path(__file__).resolve().parent
+    sys.path.insert(0, str(here))
+    import content_agent as ca
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    report, studio = {}, Studio()
-    for i, p in enumerate(a.images):
-        room, _, label = ((a.room or [])[i] if a.room and i < len(a.room) else "room").partition("|")
+    report, studio = {}, ca.Studio()
+    log = json.loads((here / "concepts.json").read_text())["concepts"]
+    for p in a.images:
+        stem = Path(p).stem
+        spec = json.loads((here / "kits" / f"{stem}.json").read_text())
+        room, style = log[stem]["room"], log[stem]["style"]
+        label = next(lb for r, lb in ca.ROOMS if r == room)
+        prompts = side_prompts(room, label, style, ca.STYLE_GUIDE[style], spec["materials"]["tiles"],
+                               spec["materials"]["split"], ca.ROOM_SETTING.get(label))[:a.sides]
         render = Image.open(p).convert("RGB")
-        stem, entry = Path(p).stem, {"room": room, "views": {}}
+        entry = {"room": room, "style": style, "prompts": prompts, "views": {}}
         strip = Image.new("RGB", (render.width * 4 + 72, render.height), "white")
         strip.paste(render, (0, 0))
-        for k, side in enumerate(sides_for(label)[:a.sides], 1):
-            name = side.split(":")[0].removeprefix("the ").replace(" ", "-")
+        for k, prompt in enumerate(prompts, 1):
+            name = sides_for(label)[k - 1].split(":")[0].removeprefix("the ").replace(" ", "-")
             try:
-                view = make_view(studio, render, room, side, a.big)
+                view = make_view(studio, render, prompt)
             except Exception as e:   # one failed call must not hide the others
                 entry["views"][name] = {"error": f"{type(e).__name__}: {e}"[:300]}
                 continue
             issues = check_view(render, view)
             try:
-                issues += vision_check(studio, render, view, room, parse_json, jpeg)
+                issues += vision_check(studio, render, view, room, ca.parse_json, ca.jpeg)
+                qa = ca.qa_image(studio, view, room)
+                if not qa["ok"]:
+                    issues.append(f"QA:{qa['why']}:{json.dumps(qa.get('qa'))}"[:200])
             except Exception as e:
                 issues.append(f"VISION_ERROR:{e}"[:120])
             view.save(out / f"{stem}-{name}.jpg", quality=92)

@@ -3,21 +3,21 @@
 // GitHub OIDC token (audience "designinfra-content-studio") that is verified here against
 // GitHub's public keys. No shared secret exists anywhere. Daily caps keep usage inside the
 // Workers AI free allowance.
-export const VERSION = '1.5.0';
+export const VERSION = '1.6.0';
 export const AUD = 'designinfra-content-studio';
 export const ISS = 'https://token.actions.githubusercontent.com';
 export const REPO = 'vickykenin-lang/aura-3.0';
 export const REFS = ['refs/heads/main', 'refs/heads/r11/design-kit'];
 export const MODELS = {
   image: '@cf/black-forest-labs/flux-2-klein-9b',
-  edit: '@cf/black-forest-labs/flux-2-klein-4b',      // reference edit: line drawing or another side of the room
+  edit: '@cf/black-forest-labs/flux-2-klein-4b',      // line drawings and the 360 reel's other sides of the room
   text: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
   vision: '@cf/meta/llama-4-scout-17b-16e-instruct',
 };
 // Workers AI free allocation is 10,000 neurons/day for the whole account. Measured cost:
 // klein-9b image ~1,409, scout vision ~41, llama-3.3 text ~101.
-// klein-4b reference edit (one 512 px reference in, 1024x1280 out) measured ~108; it makes the line
-// drawings (/drawing) and the 360 reel's other sides of the room (/view, three per concept), one shared cap.
+// klein-4b (one 512 px reference in, 1024x1280 out) measured ~108; it makes the line drawings (/drawing)
+// and the 360 reel's other sides of the room (/view, three per concept), one shared cap.
 // Worst case 4*1409 + 45*41 + 15*101 + 8*108 = 9,860.
 export const DAILY = { image: 4, text: 15, vision: 45, edit: 8 };
 
@@ -83,12 +83,14 @@ function text(result) {
   return typeof r === 'string' ? r : JSON.stringify(r ?? result);
 }
 
-// Text to image; with image_b64 the 9B model also takes that image as a reference (input_image_0),
-// e.g. another side of the same designed room for the 360 reel.
-async function runImage(env, body) {
+// FLUX.2 klein text to image. With image_b64 the image goes in as a reference (input_image_0; FLUX.2
+// klein multi-reference editing, every input image must be under 512x512) and the prompt says what to
+// make of it. reference: 'required' (line drawing of the render), 'optional' (everything else).
+async function flux(env, model, body, reference) {
   const prompt = String(body.prompt || '').slice(0, 2000);
   if (prompt.length < 20) throw new Error('prompt_too_short');
   const ref = body.image_b64 ? String(body.image_b64) : '';
+  if (!ref && reference === 'required') throw new Error('reference_image_required');
   if (ref.length > 700000) throw new Error('reference_too_large');
   const width = Math.min(1280, Math.max(512, Number(body.width) || 1024));
   const height = Math.min(1280, Math.max(512, Number(body.height) || 1280));
@@ -98,31 +100,15 @@ async function runImage(env, body) {
   form.append('width', String(width));
   form.append('height', String(height));
   const enc = new Response(form);
-  const out = await env.AI.run(MODELS.image, { multipart: { body: enc.body, contentType: enc.headers.get('content-type') } });
+  const out = await env.AI.run(model, { multipart: { body: enc.body, contentType: enc.headers.get('content-type') } });
   if (!out || typeof out.image !== 'string') throw new Error('no_image');
-  return { image_b64: out.image.replace(/^data:image\/[^;]+;base64,/, ''), model: MODELS.image, width, height };
+  return { image_b64: out.image.replace(/^data:image\/[^;]+;base64,/, ''), model, width, height };
 }
-
-// Reference edit: the render goes in as input_image_0 (FLUX.2 klein multi-reference editing; every
-// input image must be under 512x512) and the prompt says what to make of it.
-async function runEdit(env, body) {
-  const prompt = String(body.prompt || '').slice(0, 2000);
-  if (prompt.length < 20) throw new Error('prompt_too_short');
-  const ref = String(body.image_b64 || '');
-  if (!ref || ref.length > 700000) throw new Error('reference_image_required');
-  const bytes = Uint8Array.from(atob(ref), c => c.charCodeAt(0));
-  const width = Math.min(1280, Math.max(512, Number(body.width) || 1024));
-  const height = Math.min(1280, Math.max(512, Number(body.height) || 1280));
-  const form = new FormData();
-  form.append('prompt', prompt);
-  form.append('input_image_0', new Blob([bytes], { type: 'image/jpeg' }), 'render.jpg');
-  form.append('width', String(width));
-  form.append('height', String(height));
-  const enc = new Response(form);
-  const out = await env.AI.run(MODELS.edit, { multipart: { body: enc.body, contentType: enc.headers.get('content-type') } });
-  if (!out || typeof out.image !== 'string') throw new Error('no_image');
-  return { image_b64: out.image.replace(/^data:image\/[^;]+;base64,/, ''), model: MODELS.edit, width, height };
-}
+const runImage = (env, body) => flux(env, MODELS.image, body, 'optional');
+const runDrawing = (env, body) => flux(env, MODELS.edit, body, 'required');
+// the 360 reel's other sides of the room: a reference pins the camera to the render's view (tested
+// 6 Dec 2026), so the agent sends these as text only, on the small model
+const runView = (env, body) => flux(env, MODELS.edit, body, 'optional');
 
 async function runText(env, body) {
   const messages = Array.isArray(body.messages) ? body.messages.slice(0, 8) : null;
@@ -142,7 +128,7 @@ async function runVision(env, body) {
   return { text: text(await env.AI.run(MODELS.vision, input)), model: MODELS.vision };
 }
 
-const HANDLERS = { '/image': ['image', runImage], '/drawing': ['edit', runEdit], '/view': ['edit', runEdit],
+const HANDLERS = { '/image': ['image', runImage], '/drawing': ['edit', runDrawing], '/view': ['edit', runView],
   '/text': ['text', runText], '/vision': ['vision', runVision] };
 
 export default {
