@@ -244,39 +244,204 @@
           }
         }
       ]
+    },
+    "auto-20261204": {
+      "created_at": "2026-12-02T01:52:06Z",
+      "kit": "auto-20261204",
+      "room": "master bedroom",
+      "style": "Minimalist",
+      "title": "Pearl Retreat",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": false,
+          "why": "DESIGN_RULES_FAILED:Shows a double bed with a headboard",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": false,
+          "why": "VISION_REJECTED",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": false,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ]
+    },
+    "auto-20261205": {
+      "created_at": "2026-12-03T01:52:51Z",
+      "kit": "auto-20261205",
+      "room": "modular kitchen",
+      "style": "Warm modern",
+      "title": "Warm Kitchen",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ]
+    },
+    "auto-20261206": {
+      "created_at": "2026-12-04T01:51:50Z",
+      "kit": "auto-20261206",
+      "room": "dining area",
+      "style": "Contemporary",
+      "title": "Dining Oasis",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": false,
+          "why": "VISION_REJECTED",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": false,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": false,
+          "why": "VISION_REJECTED",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": false,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ]
+    },
+    "auto-20261207": {
+      "created_at": "2026-12-05T01:52:26Z",
+      "kit": "auto-20261207",
+      "room": "kids bedroom",
+      "style": "Heritage classic",
+      "title": "Nostalgic Kids",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ]
+    },
+    "auto-20261208": {
+      "created_at": "2026-12-06T01:51:48Z",
+      "kit": "auto-20261208",
+      "room": "bedroom wardrobe wall",
+      "style": "Modern luxury",
+      "title": "Luxury Boudoir",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": false,
+          "why": "DESIGN_RULES_FAILED:Shows a floor-to-ceiling wardrobe with shutters as the main feature",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ]
     }
   },
   "events": [
-    {
-      "at": "2026-11-28T02:50:17Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
-      "at": "2026-11-28T03:50:44Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
-      "at": "2026-11-28T03:54:41Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
-      "at": "2026-11-28T04:08:22Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
-      "at": "2026-11-28T04:50:55Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
     {
       "at": "2026-11-28T05:00:59Z",
       "day": "2026-11-29",
@@ -606,6 +771,36 @@
       "day": "2026-12-03",
       "result": "created",
       "kit": "auto-20261203"
+    },
+    {
+      "at": "2026-12-02T01:52:06Z",
+      "day": "2026-12-04",
+      "result": "created",
+      "kit": "auto-20261204"
+    },
+    {
+      "at": "2026-12-03T01:52:51Z",
+      "day": "2026-12-05",
+      "result": "created",
+      "kit": "auto-20261205"
+    },
+    {
+      "at": "2026-12-04T01:51:50Z",
+      "day": "2026-12-06",
+      "result": "created",
+      "kit": "auto-20261206"
+    },
+    {
+      "at": "2026-12-05T01:52:26Z",
+      "day": "2026-12-07",
+      "result": "created",
+      "kit": "auto-20261207"
+    },
+    {
+      "at": "2026-12-06T01:51:48Z",
+      "day": "2026-12-08",
+      "result": "created",
+      "kit": "auto-20261208"
     }
   ]
 }
