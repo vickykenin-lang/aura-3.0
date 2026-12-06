@@ -400,15 +400,48 @@
           }
         }
       ]
+    },
+    "auto-20261208": {
+      "created_at": "2026-12-06T01:51:48Z",
+      "kit": "auto-20261208",
+      "room": "bedroom wardrobe wall",
+      "style": "Modern luxury",
+      "title": "Luxury Boudoir",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": false,
+          "why": "DESIGN_RULES_FAILED:Shows a floor-to-ceiling wardrobe with shutters as the main feature",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ]
     }
   },
   "events": [
-    {
-      "at": "2026-11-28T04:50:55Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
     {
       "at": "2026-11-28T05:00:59Z",
       "day": "2026-11-29",
@@ -762,6 +795,12 @@
       "day": "2026-12-07",
       "result": "created",
       "kit": "auto-20261207"
+    },
+    {
+      "at": "2026-12-06T01:51:48Z",
+      "day": "2026-12-08",
+      "result": "created",
+      "kit": "auto-20261208"
     }
   ]
 }
