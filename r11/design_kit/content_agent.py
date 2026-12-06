@@ -210,8 +210,11 @@ class Studio:
             body["json_schema"] = schema
         return self._post("/vision", body)["text"]
 
-    def image(self, prompt, width=1024, height=1280) -> bytes:
-        return base64.b64decode(self._post("/image", {"prompt": prompt, "width": width, "height": height})["image_b64"])
+    def image(self, prompt, width=1024, height=1280, reference: bytes | None = None) -> bytes:
+        body = {"prompt": prompt, "width": width, "height": height}
+        if reference:   # FLUX.2 klein 9B with a reference image (input_image_0)
+            body["image_b64"] = base64.b64encode(reference).decode()
+        return base64.b64decode(self._post("/image", body)["image_b64"])
 
     def drawing(self, prompt, reference: bytes, width=1024, height=1280) -> bytes:
         body = {"prompt": prompt, "image_b64": base64.b64encode(reference).decode(), "width": width, "height": height}

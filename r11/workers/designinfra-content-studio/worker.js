@@ -3,7 +3,7 @@
 // GitHub OIDC token (audience "designinfra-content-studio") that is verified here against
 // GitHub's public keys. No shared secret exists anywhere. Daily caps keep usage inside the
 // Workers AI free allowance.
-export const VERSION = '1.4.0';
+export const VERSION = '1.5.0';
 export const AUD = 'designinfra-content-studio';
 export const ISS = 'https://token.actions.githubusercontent.com';
 export const REPO = 'vickykenin-lang/aura-3.0';
@@ -83,13 +83,18 @@ function text(result) {
   return typeof r === 'string' ? r : JSON.stringify(r ?? result);
 }
 
+// Text to image; with image_b64 the 9B model also takes that image as a reference (input_image_0),
+// e.g. another side of the same designed room for the 360 reel.
 async function runImage(env, body) {
   const prompt = String(body.prompt || '').slice(0, 2000);
   if (prompt.length < 20) throw new Error('prompt_too_short');
+  const ref = body.image_b64 ? String(body.image_b64) : '';
+  if (ref.length > 700000) throw new Error('reference_too_large');
   const width = Math.min(1280, Math.max(512, Number(body.width) || 1024));
   const height = Math.min(1280, Math.max(512, Number(body.height) || 1280));
   const form = new FormData();
   form.append('prompt', prompt);
+  if (ref) form.append('input_image_0', new Blob([Uint8Array.from(atob(ref), c => c.charCodeAt(0))], { type: 'image/jpeg' }), 'reference.jpg');
   form.append('width', String(width));
   form.append('height', String(height));
   const enc = new Response(form);

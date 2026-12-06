@@ -17,6 +17,9 @@ on:
       rooms:
         description: 'views only: comma-separated room of each image, in order'
         default: ''
+      options:
+        description: 'views only: extra flags, e.g. --big --sides 2'
+        default: ''
 
 permissions:
   contents: write   # only to force-push the review branch r11/drawing-review
@@ -39,6 +42,7 @@ jobs:
           IMAGES: ${{ inputs.images }}
           TOOL: ${{ inputs.tool }}
           ROOMS: ${{ inputs.rooms }}
+          OPTIONS: ${{ inputs.options }}
         run: |
           case "$TOOL" in drawing|views) ;; *) echo "unknown tool: $TOOL"; exit 1 ;; esac
           args=()
@@ -46,6 +50,9 @@ jobs:
             IFS=',' read -ra rooms <<< "$ROOMS"
             for r in "${rooms[@]}"; do args+=(--room "$r"); done
           fi
+          for o in $OPTIONS; do
+            case "$o" in --big|--sides|[0-9]) args+=("$o") ;; *) echo "unknown option: $o"; exit 1 ;; esac
+          done
           # shellcheck disable=SC2086  # IMAGES is a space-separated list of paths
           python "r11/design_kit/$TOOL.py" $IMAGES "${args[@]}" --out drawing-out
       - name: Push results to the review branch

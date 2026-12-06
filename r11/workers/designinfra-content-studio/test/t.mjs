@@ -37,6 +37,13 @@ const req = (path, body, token) => new Request('https://x' + path, { method: 'PO
   r = await W.fetch(req('/image', { prompt: 'a warm modern living room interior photo' }, t), e, {}, { getKeys }); j = await r.json();
   ok('A3 image', r.status === 200 && j.image_b64 === 'QUJD' && j.width === 1024 && j.height === 1280 && runs.at(-1).input.multipart.contentType.startsWith('multipart/form-data'), j);
   r = await W.fetch(req('/image', { prompt: 'short' }, t), e, {}, { getKeys }); ok('A4 short prompt 502', r.status === 502);
+  { r = await W.fetch(req('/image', { prompt: 'the wardrobe wall of the bedroom in image 0', image_b64: 'QUJD' }, t), e, {}, { getKeys }); j = await r.json();
+    const f = await new Response(runs.at(-1).input.multipart.body, { headers: { 'content-type': runs.at(-1).input.multipart.contentType } }).formData();
+    const ref = f.get('input_image_0');
+    ok('A16 image with reference', r.status === 200 && runs.at(-1).model.includes('klein-9b') && ref && new TextDecoder().decode(await ref.arrayBuffer()) === 'ABC', j);
+    r = await W.fetch(req('/image', { prompt: 'a warm modern living room interior photo' }, t), e, {}, { getKeys });
+    const g = await new Response(runs.at(-1).input.multipart.body, { headers: { 'content-type': runs.at(-1).input.multipart.contentType } }).formData();
+    ok('A17 image without reference has none', r.status === 200 && g.get('input_image_0') === null); }
   r = await W.fetch(req('/drawing', { prompt: 'turn image 0 into a clean line drawing', image_b64: 'QUJD' }, t), e, {}, { getKeys }); j = await r.json();
   const dform = await new Response(runs.at(-1).input.multipart.body, { headers: { 'content-type': runs.at(-1).input.multipart.contentType } }).formData();
   const dref = dform.get('input_image_0');

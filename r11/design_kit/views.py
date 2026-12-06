@@ -145,11 +145,12 @@ def sides_for(label: str | None) -> tuple[str, ...]:
     return SIDES.get(label or "", DEFAULT_SIDES)
 
 
-def make_view(studio, render: Image.Image, room: str, side: str) -> Image.Image:
+def make_view(studio, render: Image.Image, room: str, side: str, big: bool = False) -> Image.Image:
     w, h = render.size
     scale = 1024 / max(w, h) if max(w, h) > 1024 else 1
     ow, oh = int(w * scale) // 16 * 16, int(h * scale) // 16 * 16
-    raw = studio.view(PROMPT.format(room=room, side=side), reference_jpeg(render), ow, oh)
+    prompt, ref = PROMPT.format(room=room, side=side), reference_jpeg(render)
+    raw = studio.image(prompt, ow, oh, reference=ref) if big else studio.view(prompt, ref, ow, oh)
     return Image.open(io.BytesIO(raw)).convert("RGB").resize((w, h), Image.LANCZOS)
 
 
@@ -174,6 +175,8 @@ def main(argv=None):
     ap.add_argument("images", nargs="+")
     ap.add_argument("--room", action="append", help="room of each image, in order, as 'room|Label'")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--big", action="store_true", help="FLUX.2 klein 9B (the /image endpoint) instead of 4B")
+    ap.add_argument("--sides", type=int, default=3, help="how many sides per image")
     a = ap.parse_args(argv)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from content_agent import Studio, jpeg, parse_json
@@ -186,10 +189,10 @@ def main(argv=None):
         stem, entry = Path(p).stem, {"room": room, "views": {}}
         strip = Image.new("RGB", (render.width * 4 + 72, render.height), "white")
         strip.paste(render, (0, 0))
-        for k, side in enumerate(sides_for(label), 1):
+        for k, side in enumerate(sides_for(label)[:a.sides], 1):
             name = side.split(":")[0].removeprefix("the ").replace(" ", "-")
             try:
-                view = make_view(studio, render, room, side)
+                view = make_view(studio, render, room, side, a.big)
             except Exception as e:   # one failed call must not hide the others
                 entry["views"][name] = {"error": f"{type(e).__name__}: {e}"[:300]}
                 continue
