@@ -390,6 +390,13 @@ class ContentAgentTests(unittest.TestCase):
         st = FakeStudio()
         st.view_error = "STUDIO_429:daily_cap_reached"
         out = ca.run(self.root, st, now, ca.render_check)
+        # the Worker says 2 edits left today: not even started (no finishes call, no half-made sides)
+        low = FakeStudio()
+        low.left = lambda kind: 2
+        log = json.loads((self.root / ca.LOG).read_text())
+        with self.assertRaisesRegex(ca.AgentError, "EDIT_CAP_LOW"):
+            ca.backfill_views(self.root, low, now, {"concepts": log["concepts"]})
+        self.assertEqual(low.calls, [])
         self.assertEqual(out["created"], [kit])
         self.assertEqual(json.loads(spec_path.read_text())["reel_style"], "detail_tour")
         log = json.loads((self.root / ca.LOG).read_text())

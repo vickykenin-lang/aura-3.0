@@ -227,6 +227,16 @@ class Studio:
             body["image_b64"] = base64.b64encode(reference).decode()
         return base64.b64decode(self._post("/view", body)["image_b64"])
 
+    def left(self, kind: str) -> int | None:
+        """Calls of this kind still allowed today (the Worker's /health), or None when unknown."""
+        try:
+            with urllib.request.urlopen(urllib.request.Request(self.base + "/health", headers={
+                    "User-Agent": "designinfra-content-agent/1.0"}), timeout=30) as r:
+                used, cap = json.loads(r.read().decode())["used_today"][kind].split("/")
+            return int(cap) - int(used)
+        except Exception:
+            return None
+
 
 def parse_json(text: str) -> dict:
     m = re.search(r"\{.*\}", str(text), re.S)
@@ -726,6 +736,9 @@ def room_views(root: Path, studio, img: Image.Image, kit: str, room: str, label:
     """The other three sides of the room for the 360 reel (views.py), saved next to the render; None when
     a side does not pass its checks. Quota or model errors propagate (AgentError): try again later."""
     import views as vw
+    left = studio.left("edit") if hasattr(studio, "left") else None
+    if left is not None and left < len(vw.sides_for(label)):   # would run out half way: wait for tomorrow's cap
+        raise AgentError(f"STUDIO_EDIT_CAP_LOW:{left} left")
     try:
         finishes = vw.describe_finishes(studio, img, parse_json, jpeg)
     except ValueError:
