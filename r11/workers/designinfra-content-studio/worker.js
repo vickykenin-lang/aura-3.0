@@ -3,21 +3,23 @@
 // GitHub OIDC token (audience "designinfra-content-studio") that is verified here against
 // GitHub's public keys. No shared secret exists anywhere. Daily caps keep usage inside the
 // Workers AI free allowance.
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 export const AUD = 'designinfra-content-studio';
 export const ISS = 'https://token.actions.githubusercontent.com';
 export const REPO = 'vickykenin-lang/aura-3.0';
 export const REFS = ['refs/heads/main', 'refs/heads/r11/design-kit'];
 export const MODELS = {
   image: '@cf/black-forest-labs/flux-2-klein-9b',
-  drawing: '@cf/black-forest-labs/flux-2-klein-4b',   // reference edit: render -> line drawing
+  edit: '@cf/black-forest-labs/flux-2-klein-4b',      // reference edit: line drawing or another side of the room
   text: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
   vision: '@cf/meta/llama-4-scout-17b-16e-instruct',
 };
 // Workers AI free allocation is 10,000 neurons/day for the whole account. Measured cost:
-// klein-9b image ~1,409, scout vision ~41, llama-3.3 text ~101. Worst case 4*1409 + 50*41 + 15*101 = 9,201.
-// klein-4b drawing (one 512 px reference in) measured ~108. Worst case with 5 drawings: 9,741.
-export const DAILY = { image: 4, text: 15, vision: 50, drawing: 5 };
+// klein-9b image ~1,409, scout vision ~41, llama-3.3 text ~101.
+// klein-4b reference edit (one 512 px reference in, 1024x1280 out) measured ~108; it makes the line
+// drawings (/drawing) and the 360 reel's other sides of the room (/view, three per concept), one shared cap.
+// Worst case 4*1409 + 45*41 + 15*101 + 8*108 = 9,860.
+export const DAILY = { image: 4, text: 15, vision: 45, edit: 8 };
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
@@ -96,9 +98,9 @@ async function runImage(env, body) {
   return { image_b64: out.image.replace(/^data:image\/[^;]+;base64,/, ''), model: MODELS.image, width, height };
 }
 
-// Turns a render into a line drawing of the same room: the render goes in as input_image_0
-// (FLUX.2 klein multi-reference editing; every input image must be under 512x512).
-async function runDrawing(env, body) {
+// Reference edit: the render goes in as input_image_0 (FLUX.2 klein multi-reference editing; every
+// input image must be under 512x512) and the prompt says what to make of it.
+async function runEdit(env, body) {
   const prompt = String(body.prompt || '').slice(0, 2000);
   if (prompt.length < 20) throw new Error('prompt_too_short');
   const ref = String(body.image_b64 || '');
@@ -112,9 +114,9 @@ async function runDrawing(env, body) {
   form.append('width', String(width));
   form.append('height', String(height));
   const enc = new Response(form);
-  const out = await env.AI.run(MODELS.drawing, { multipart: { body: enc.body, contentType: enc.headers.get('content-type') } });
+  const out = await env.AI.run(MODELS.edit, { multipart: { body: enc.body, contentType: enc.headers.get('content-type') } });
   if (!out || typeof out.image !== 'string') throw new Error('no_image');
-  return { image_b64: out.image.replace(/^data:image\/[^;]+;base64,/, ''), model: MODELS.drawing, width, height };
+  return { image_b64: out.image.replace(/^data:image\/[^;]+;base64,/, ''), model: MODELS.edit, width, height };
 }
 
 async function runText(env, body) {
@@ -135,8 +137,8 @@ async function runVision(env, body) {
   return { text: text(await env.AI.run(MODELS.vision, input)), model: MODELS.vision };
 }
 
-const HANDLERS = { '/image': ['image', runImage], '/drawing': ['drawing', runDrawing], '/text': ['text', runText],
-  '/vision': ['vision', runVision] };
+const HANDLERS = { '/image': ['image', runImage], '/drawing': ['edit', runEdit], '/view': ['edit', runEdit],
+  '/text': ['text', runText], '/vision': ['vision', runVision] };
 
 export default {
   async fetch(request, env, ctx, deps = {}) {

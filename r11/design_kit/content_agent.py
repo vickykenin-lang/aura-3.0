@@ -217,6 +217,11 @@ class Studio:
         body = {"prompt": prompt, "image_b64": base64.b64encode(reference).decode(), "width": width, "height": height}
         return base64.b64decode(self._post("/drawing", body)["image_b64"])
 
+    def view(self, prompt, reference: bytes, width=1024, height=1280) -> bytes:
+        """Another side of the same room (360 reel), from the render as a style reference."""
+        body = {"prompt": prompt, "image_b64": base64.b64encode(reference).decode(), "width": width, "height": height}
+        return base64.b64decode(self._post("/view", body)["image_b64"])
+
 
 def parse_json(text: str) -> dict:
     m = re.search(r"\{.*\}", str(text), re.S)

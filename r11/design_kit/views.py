@@ -1,15 +1,16 @@
 """Other sides of a concept room, for the 360-degree reel (founder, 6 Dec 2026: "360 view add karo").
 
-The accepted render goes to FLUX.2 klein 4B as a reference image (the content-studio Worker's
-reference-edit endpoint, /drawing) with a prompt that turns the camera: right wall, the wall behind
-the camera, left wall. With the render itself that makes four views, one per quarter turn, and the
-reel whip-pans through them as if the camera turns around once inside the room.
+The accepted render goes to FLUX.2 klein 4B as a style reference (the content-studio Worker's
+reference-edit endpoint /view) with a prompt for each of the room's other three sides, furnished the
+way a designer would (bedroom: wardrobe wall, window side, dresser side). With the render itself that
+makes four views, and the reel whip-pans through them as if the camera turns around inside the room.
 
-Each view is checked in code (not a copy or a mirror of the render, same colour palette, not blank)
-and by the vision model (same design, a different side of the room, photorealistic, nothing broken,
-no people or text). A view that fails is left out; fewer than three good views means no 360 reel.
+Each view is checked in code (a new composition, not a copy or mirror of the render; same colour
+palette; not blank) and by the vision model (same design, a different side of the room,
+photorealistic, nothing broken, no people or text). A view that fails is left out; the 360 reel needs
+all three.
 
-    python r11/design_kit/views.py campaigns/r11/concepts/auto-20261206.jpg --room "dining area" --out out
+    python r11/design_kit/views.py campaigns/r11/concepts/auto-20261206.jpg --room "dining area|Dining" --out out
 """
 from __future__ import annotations
 
@@ -20,19 +21,56 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
-TURNS = (
-    ("right", "the camera has turned 90 degrees to the right, so it now looks at the right-hand wall of the room"),
-    ("back", "the camera has turned around 180 degrees, so it now looks at the wall that was behind the camera"),
-    ("left", "the camera has turned 90 degrees to the left, so it now looks at the left-hand wall of the room"),
-)
-PROMPT = ("Image 0 is a photograph of one side of a {room}. Make a new photograph of the same {room} from the same "
-          "standing position at eye level, but {turn}. It is one continuous room: keep exactly the same interior "
-          "design, style, colour palette, materials, flooring, wall finishes, ceiling design and lighting, and the "
-          "same family of furniture and decor. Furnish that side the way a premium interior designer would for a "
-          "{room}. Photorealistic wide-angle architectural photograph, vertical composition, realistic proportions, "
-          "sharp focus. No people, no text, no letters, no logos.")
+# The other three sides of each room, as an interior designer would furnish them. A plain "turn the
+# camera" prompt came back as the same photo with small changes (test run, 6 Dec 2026), so each view
+# names a different wall and what stands there, which forces a new composition in the same design.
+SIDES = {
+    "Living room": ("the TV wall: a designed TV panel with a slim TV and a low TV unit with closed cabinets",
+                    "the window side: large windows with sheer and blackout curtains, an accent lounge chair and a floor lamp",
+                    "the entrance side: the room's doorway with a slim console table, a mirror and art"),
+    "Bedroom": ("the wardrobe wall: floor-to-ceiling wardrobe shutters with integrated lighting",
+                "the window side: a window with layered curtains, a cosy reading chair and a floor lamp",
+                "the dresser side: a dresser unit with a mirror, a pouf and the bedroom door"),
+    "Kitchen": ("the tall-unit wall: tall cabinets with a built-in oven and microwave and a refrigerator niche",
+                "the sink side: the sink under a window, with countertop and wall cabinets",
+                "the breakfast side: a breakfast counter with two bar stools and pendant lights above it"),
+    "Dining": ("the crockery wall: a crockery unit with fluted glass shutters and display lighting",
+               "the window side: windows with sheer curtains, a planter and a bench",
+               "the passage side: the opening towards the living room with a console and art"),
+    "Kids room": ("the study wall: a study desk with a chair and open shelves above it",
+                  "the wardrobe wall: a wardrobe with playful shutters and a soft rug",
+                  "the play corner: a reading nook with floor cushions, a low bookshelf and toy bins"),
+    "Wardrobe": ("the bed wall: the bed with its headboard and bedside tables",
+                 "the window side: a window with curtains and a reading chair",
+                 "the dresser side: a dressing unit with a mirror and the bedroom door"),
+    "Pooja unit": ("the seating side: a sofa with cushions, a side table and a floor lamp",
+                   "the window side: a window with sheer curtains and a planter",
+                   "the entrance side: a doorway with a slim console and art"),
+    "Home office": ("the storage wall: full-height shelves and closed cabinets",
+                    "the window side: a window with blinds, a lounge chair and a side table",
+                    "the door side: a low credenza with art above it and the room door"),
+    "Balcony": ("the railing side: the glass railing with planters and the city skyline beyond it",
+                "the wall side: an outdoor wall with a vertical garden and warm wall lights",
+                "the door side: the glass sliding door into the living room with tall planters"),
+    "Foyer": ("the main door: the entrance door with a designed door frame and a side wall panel",
+              "the passage side: the opening into the living room with a ceiling light and art",
+              "the side wall: an art niche with a console and a vase"),
+    "TV wall": ("the sofa side: a sofa with cushions, side tables and art above it",
+                "the window side: windows with curtains and an accent chair",
+                "the entrance side: the room's doorway with a console and a mirror"),
+    "Guest room": ("the wardrobe wall: a wardrobe with shutters and a full-length mirror",
+                   "the window side: a window with curtains and a reading chair",
+                   "the door side: a luggage bench, a wall mirror and the room door"),
+}
+DEFAULT_SIDES = ("the opposite wall of the room", "the window side of the room", "the entrance side of the room")
+PROMPT = ("Image 0 shows a {room} designed by a luxury interior design studio. Use image 0 only as the reference "
+          "for the interior style, colour palette, materials, flooring, wall finishes, ceiling design and lighting. "
+          "Create a new eye-level photograph of {side}, in this same {room}. The camera points at that side, so the "
+          "composition is completely different from image 0 and the main furniture of image 0 is not in focus. "
+          "Photorealistic wide-angle architectural photograph, vertical composition, realistic proportions, sharp "
+          "focus. No people, no text, no letters, no logos.")
 REF_MAX = 511   # Workers AI: every input image must be smaller than 512 x 512
 
 
@@ -53,11 +91,23 @@ def _lab_mean(img: Image.Image) -> np.ndarray:
     return lab.reshape(-1, 3).mean(axis=0)
 
 
+def _edges(img: Image.Image) -> np.ndarray:
+    g = img.convert("L").resize((128, 160), Image.BILINEAR).filter(ImageFilter.FIND_EDGES)
+    e = np.asarray(g.filter(ImageFilter.GaussianBlur(2)), dtype=float)
+    e -= e.mean()
+    return e / (np.linalg.norm(e) + 1e-9)
+
+
 def view_metrics(render: Image.Image, view: Image.Image) -> dict:
-    a, b = _small(render), _small(view)
-    return {"spread": float(b.std()), "diff": float(np.abs(a - b).mean()),
-            "mirror_diff": float(np.abs(_small(ImageOps.mirror(render)) - b).mean()),
+    return {"spread": float(_small(view).std()),
+            "layout": float((_edges(render) * _edges(view)).sum()),
+            "mirror_layout": float((_edges(ImageOps.mirror(render)) * _edges(view)).sum()),
             "palette_shift": float(np.abs(_lab_mean(render) - _lab_mean(view)).max())}
+
+
+# Edge-map correlation with the render: the "turned camera" copies of the first test scored 0.81-0.94,
+# 78 pairs of different concept photos 0.35 on average and 0.71 at most.
+SAME_LAYOUT = 0.75
 
 
 def check_view(render: Image.Image, view: Image.Image) -> list[str]:
@@ -65,10 +115,10 @@ def check_view(render: Image.Image, view: Image.Image) -> list[str]:
     m, issues = view_metrics(render, view), []
     if m["spread"] < 12:
         issues.append("VIEW_BLANK")
-    if m["diff"] < 12:
-        issues.append(f"VIEW_SAME_AS_RENDER:{m['diff']:.0f}")
-    elif m["mirror_diff"] < 12:
-        issues.append(f"VIEW_MIRROR_OF_RENDER:{m['mirror_diff']:.0f}")
+    if m["layout"] > SAME_LAYOUT:
+        issues.append(f"VIEW_SAME_LAYOUT_AS_RENDER:{m['layout']:.2f}")
+    elif m["mirror_layout"] > SAME_LAYOUT:
+        issues.append(f"VIEW_MIRROR_OF_RENDER:{m['mirror_layout']:.2f}")
     if m["palette_shift"] > 45:
         issues.append(f"VIEW_PALETTE_CHANGED:{m['palette_shift']:.0f}")
     return issues
@@ -91,33 +141,38 @@ def vision_check(studio, render: Image.Image, view: Image.Image, room: str, pars
     return [f"VISION_{k.upper()}" for k, good in want.items() if v.get(k) is not good]
 
 
-def make_view(studio, render: Image.Image, room: str, turn: str) -> Image.Image:
+def sides_for(label: str | None) -> tuple[str, ...]:
+    return SIDES.get(label or "", DEFAULT_SIDES)
+
+
+def make_view(studio, render: Image.Image, room: str, side: str) -> Image.Image:
     w, h = render.size
     scale = 1024 / max(w, h) if max(w, h) > 1024 else 1
     ow, oh = int(w * scale) // 16 * 16, int(h * scale) // 16 * 16
-    raw = studio.drawing(PROMPT.format(room=room, turn=turn), reference_jpeg(render), ow, oh)
+    raw = studio.view(PROMPT.format(room=room, side=side), reference_jpeg(render), ow, oh)
     return Image.open(io.BytesIO(raw)).convert("RGB").resize((w, h), Image.LANCZOS)
 
 
-def make_views(studio, render: Image.Image, room: str, parse_json, jpeg, log=None) -> list[tuple[str, Image.Image]]:
-    """The views that pass every check, in turning order (right, back, left)."""
+def make_views(studio, render: Image.Image, room: str, label: str | None, parse_json, jpeg,
+               log=None) -> list[Image.Image]:
+    """The views that pass every check, in turning order."""
     good = []
-    for name, turn in TURNS:
-        view = make_view(studio, render, room, turn)
+    for side in sides_for(label):
+        view = make_view(studio, render, room, side)
         issues = check_view(render, view)
         if not issues:
             issues = vision_check(studio, render, view, room, parse_json, jpeg)
         if log is not None:
-            log.append({"view": name, "issues": issues})
+            log.append({"side": side.split(":")[0], "issues": issues})
         if not issues:
-            good.append((name, view))
+            good.append(view)
     return good
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("images", nargs="+")
-    ap.add_argument("--room", action="append", help="room of each image, in order")
+    ap.add_argument("--room", action="append", help="room of each image, in order, as 'room|Label'")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -126,14 +181,15 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     report, studio = {}, Studio()
     for i, p in enumerate(a.images):
-        room = (a.room or [])[i] if a.room and i < len(a.room) else "room"
+        room, _, label = ((a.room or [])[i] if a.room and i < len(a.room) else "room").partition("|")
         render = Image.open(p).convert("RGB")
         stem, entry = Path(p).stem, {"room": room, "views": {}}
         strip = Image.new("RGB", (render.width * 4 + 72, render.height), "white")
         strip.paste(render, (0, 0))
-        for k, (name, turn) in enumerate(TURNS, 1):
+        for k, side in enumerate(sides_for(label), 1):
+            name = side.split(":")[0].removeprefix("the ").replace(" ", "-")
             try:
-                view = make_view(studio, render, room, turn)
+                view = make_view(studio, render, room, side)
             except Exception as e:   # one failed call must not hide the others
                 entry["views"][name] = {"error": f"{type(e).__name__}: {e}"[:300]}
                 continue
