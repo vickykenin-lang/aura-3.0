@@ -443,12 +443,6 @@
   },
   "events": [
     {
-      "at": "2026-11-28T05:50:18Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
       "at": "2026-11-28T06:50:55Z",
       "day": "2026-11-29",
       "result": "failed",
@@ -800,6 +794,12 @@
       "at": "2026-12-07T00:42:56Z",
       "result": "views_added",
       "kit": "auto-20261207"
+    },
+    {
+      "at": "2026-12-07T01:52:32Z",
+      "day": "2026-12-09",
+      "result": "failed",
+      "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Shows a dedicated pooja unit (mandir) with a back panel | Shows soft lighting on the mandir,DESIGN_RULES_FAILED:Shows a dedicated pooja unit (mandir) with a back panel | Shows soft lighting on the mandir,DESIGN_RULES_FAILED:Shows a dedicated pooja unit "
     }
   ],
   "views_tried": [
