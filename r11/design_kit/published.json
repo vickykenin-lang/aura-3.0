@@ -197,6 +197,33 @@
       "published_at": "2026-12-06T01:48:15Z",
       "caption_sha256": "fe3b9dbef763432184ab2e81243faf1603c640664f233149d501950821113ef3",
       "permalink": "https://www.instagram.com/reel/DgltcqzTwrt/"
+    },
+    "20261206-pm-carousel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261206",
+      "format": "carousel",
+      "media_id": "18093100784310818",
+      "published_at": "2026-12-06T13:48:15Z",
+      "caption_sha256": "2d46e489494858f024053b8bfcc22c20290f0d5990735be3ee45e633dcb6e782",
+      "permalink": "https://www.instagram.com/p/Dgm_4VhEXKA/"
+    },
+    "20261207-am-reel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261207",
+      "format": "reel",
+      "media_id": "17915189805664732",
+      "published_at": "2026-12-07T01:48:22Z",
+      "caption_sha256": "89fcdbc641f2aa9789567afe1dc5566e40efddb602eeee2b6cc762ace462122b",
+      "permalink": "https://www.instagram.com/reel/DgoSQktxRIx/"
+    },
+    "20261207-pm-carousel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261207",
+      "format": "carousel",
+      "media_id": "17912312802330576",
+      "published_at": "2026-12-07T13:48:19Z",
+      "caption_sha256": "1c6c244cf115efb747e0018247a6ea1bd22e34b276d4ff2a1de32e49c2b13dad",
+      "permalink": "https://www.instagram.com/p/DgpkscXkU03/"
     }
   }
 }

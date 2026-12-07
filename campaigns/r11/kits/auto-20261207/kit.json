@@ -3,9 +3,9 @@
   "status": "AUTO_GENERATED",
   "publishing": false,
   "builder_version": 5,
-  "built_at": "2026-12-06T11:29:58Z",
+  "built_at": "2026-12-07T00:45:40Z",
   "spec": "auto-20261207.json",
-  "spec_sha256": "ac558d47c45a3f576f128b59e407d57632cc26cb3d243a0835d4d230f09fcd64",
+  "spec_sha256": "735e72dc32156a683e2477c0d69f8bcfd37294b1c8db45d6bcaefb037ca00b12",
   "source": {
     "path": "campaigns/r11/concepts/auto-20261207.jpg",
     "sha256": "3a5a16f088de97d862117e250059ff797fdcbff7fdbd2b6a5027c81f3270a5ad",
@@ -86,9 +86,9 @@
       "kind": "reel",
       "width": 1080,
       "height": 1920,
-      "seconds": 16.0,
-      "sha256": "ccaae158a410d2231a8fcbf8eae6f173421688495fc8270a1e4d050de0af40da",
-      "bytes": 6879724
+      "seconds": 19.0,
+      "sha256": "82baa51cf59c8ab6175220529b58a84434ea630ae4e777e73ea9b1aaa15fd028",
+      "bytes": 10552032
     },
     {
       "file": "reel_caption.txt",
