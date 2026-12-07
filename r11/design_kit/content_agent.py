@@ -732,7 +732,7 @@ def line_drawing(root: Path, studio, img: Image.Image, kit: str, room: str) -> d
 
 
 def room_views(root: Path, studio, img: Image.Image, kit: str, room: str, label: str, style: str,
-               tiles: list) -> list[dict] | None:
+               tiles: list, notes: list | None = None) -> list[dict] | None:
     """The other three sides of the room for the 360 reel (views.py), saved next to the render; None when
     a side does not pass its checks. Quota or model errors propagate (AgentError): try again later."""
     import views as vw
@@ -742,14 +742,22 @@ def room_views(root: Path, studio, img: Image.Image, kit: str, room: str, label:
     try:
         finishes = vw.describe_finishes(studio, img, parse_json, jpeg)
     except ValueError:
+        if notes is not None:
+            notes.append({"side": "-", "issues": ["FINISHES_UNREADABLE"]})
         return None
     prompts = vw.side_prompts(room, label, style, STYLE_GUIDE[style], tiles, finishes, ROOM_SETTING.get(label))
 
     def strict(view):
         res = qa_image(studio, view, room)
-        return [] if res["ok"] else [res["why"]]
+        if res["ok"]:
+            return []
+        qa = res.get("qa") or {}
+        bad = [k for k, want in (("photorealistic", True), ("matches_room", True), ("distorted_or_broken_objects", False),
+                                 ("people_present", False), ("text_or_logos", False), ("premium_designer_look", True))
+               if qa.get(k) is not want]
+        return [res["why"] + (f":{','.join(bad)}" if bad else "") + (f":q{qa['quality']}" if "quality" in qa else "")]
 
-    good = vw.make_views(studio, img, room, prompts, parse_json, jpeg, strict)
+    good = vw.make_views(studio, img, room, prompts, parse_json, jpeg, strict, notes)
     if not good:
         return None
     out = []
@@ -791,10 +799,10 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
             drawing = line_drawing(root, studio, img, kit, room)
             if drawing is None:   # no drawing good enough today: the classic formats instead
                 cover, reel_style = "hero", "detail_tour" if reel_style == "sketch_reveal" else reel_style
-        views, views_status = None, None
+        views, views_status, notes = None, None, []
         if reel_style == "room_360":
             try:
-                views = room_views(root, studio, img, kit, room, label, style, tiles)
+                views = room_views(root, studio, img, kit, room, label, style, tiles, notes)
                 views_status = "made" if views else "failed"
             except AgentError:    # quota or model trouble: classic reel now, views may follow (backfill_views)
                 views_status = "quota"
@@ -825,10 +833,14 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
     sched["items"].sort(key=lambda i: i["at"])
     save(root / SCHEDULE, sched)
     return {"kit": kit, "room": room, "style": style, "title": brief["title"], "slots": slots,
-            "image_attempts": attempts, "views": views_status}
+            "image_attempts": attempts, "views": views_status,
+            **({"views_issues": [f"{n['side']}: {' | '.join(n['issues'])}"[:160] for n in notes if n["issues"]][-6:]}
+               if views_status == "failed" else {})}
 
 
-VIEWS_LEAD = timedelta(minutes=30)
+# the publish job of a later run (the next :47) is the first that can post an item not yet due now; this run
+# commits the rebuilt kit before that (runs of the workflow queue one after another)
+VIEWS_LEAD = timedelta(minutes=10)
 
 
 def backfill_views(root: Path, studio, now: datetime, log: dict) -> str | None:
@@ -857,10 +869,14 @@ def backfill_views(root: Path, studio, now: datetime, log: dict) -> str | None:
             continue
         label = next((lb for r, lb in ROOMS if r == info["room"]), None)
         img = Image.open(src).convert("RGB")
-        views = room_views(root, studio, img, kit, info["room"], label, info["style"], spec["materials"]["tiles"])
+        notes = []
+        views = room_views(root, studio, img, kit, info["room"], label, info["style"], spec["materials"]["tiles"], notes)
         tried.append(kit)
         if not views:
+            info["views"] = "failed"
+            info["views_issues"] = [f"{n['side']}: {' | '.join(n['issues'])}"[:160] for n in notes if n["issues"]][-6:]
             return None
+        info["views"] = "made"
         spec["views"], spec["reel_style"] = views, "room_360"
         save(spec_path, spec)
         return kit

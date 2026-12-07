@@ -379,6 +379,8 @@ class ContentAgentTests(unittest.TestCase):
         self.assertFalse(list((self.root / ca.CONCEPTS).glob(f"{kit}-side*")))
         log = json.loads((self.root / ca.LOG).read_text())
         self.assertEqual((log["concepts"][kit]["views"], log["views_tried"]), ("failed", [kit]))
+        self.assertEqual(len(log["concepts"][kit]["views_issues"]), ca_views().ATTEMPTS)   # why, for each try
+        self.assertIn("VIEW_SAME_LAYOUT_AS_RENDER", log["concepts"][kit]["views_issues"][0])
         st2 = FakeStudio()                                    # a failed kit is not tried again
         ca.run(self.root, st2, now, ca.render_check)
         self.assertEqual(st2.calls.count("view"), 0)
@@ -405,7 +407,7 @@ class ContentAgentTests(unittest.TestCase):
         self.assertIn("daily_cap_reached", log["views_later"]["error"])
         # too close to the 07:00 reel, or already posted: left alone
         late = FakeStudio()
-        self.assertIsNone(ca.backfill_views(self.root, late, datetime(2026, 11, 25, 6, 40, tzinfo=IST), {"concepts": log["concepts"]}))
+        self.assertIsNone(ca.backfill_views(self.root, late, datetime(2026, 11, 25, 6, 55, tzinfo=IST), {"concepts": log["concepts"]}))
         ca.save(self.root / "r11/design_kit/published.json",
                 {"items": {"20261125-am-reel": {"status": "PUBLISHED"}}})
         self.assertIsNone(ca.backfill_views(self.root, late, now, {"concepts": log["concepts"]}))
@@ -416,6 +418,7 @@ class ContentAgentTests(unittest.TestCase):
         ca.run(self.root, st2, now, ca.render_check)
         spec = json.loads(spec_path.read_text())
         self.assertEqual((spec["reel_style"], len(spec["views"])), ("room_360", 3))
+        self.assertEqual(json.loads((self.root / ca.LOG).read_text())["concepts"][kit]["views"], "made")
         self.assertEqual(st2.calls.count("view"), 3)
         log = json.loads((self.root / ca.LOG).read_text())
         self.assertIn({"at": "2026-11-24T21:30:00Z", "result": "views_added", "kit": kit}, log["events"])
