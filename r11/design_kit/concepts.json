@@ -470,12 +470,6 @@
   },
   "events": [
     {
-      "at": "2026-11-28T16:50:09Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
       "at": "2026-11-28T17:50:42Z",
       "day": "2026-11-29",
       "result": "failed",
@@ -827,6 +821,12 @@
       "day": "2026-12-09",
       "result": "created",
       "kit": "auto-20261209"
+    },
+    {
+      "at": "2026-12-08T01:53:10Z",
+      "day": "2026-12-10",
+      "result": "failed",
+      "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Shows a desk lamp or lighting over the desk | Clearly looks Vibrant in style (bold saturated colours such as emerald green),DESIGN_RULES_FAILED:Shows a desk lamp or lighting over the desk | Clearly looks Vibrant in style (bold saturated colours such as "
     }
   ],
   "views_tried": [
