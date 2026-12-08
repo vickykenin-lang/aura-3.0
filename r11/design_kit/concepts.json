@@ -466,15 +466,36 @@
         }
       ],
       "views": "failed"
+    },
+    "auto-20261210": {
+      "created_at": "2026-12-08T02:51:38Z",
+      "kit": "auto-20261210",
+      "room": "living room",
+      "style": "Vibrant",
+      "title": "Aqua Oasis",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "photorealistic": true,
+            "matches_room": true,
+            "distorted_or_broken_objects": false,
+            "people_present": false,
+            "text_or_logos": false,
+            "premium_designer_look": true,
+            "quality": 9
+          }
+        }
+      ],
+      "views": null
     }
   },
   "events": [
-    {
-      "at": "2026-11-28T17:50:42Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
     {
       "at": "2026-11-28T18:51:19Z",
       "day": "2026-11-29",
@@ -827,6 +848,12 @@
       "day": "2026-12-10",
       "result": "failed",
       "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Shows a desk lamp or lighting over the desk | Clearly looks Vibrant in style (bold saturated colours such as emerald green),DESIGN_RULES_FAILED:Shows a desk lamp or lighting over the desk | Clearly looks Vibrant in style (bold saturated colours such as "
+    },
+    {
+      "at": "2026-12-08T02:51:38Z",
+      "day": "2026-12-10",
+      "result": "created",
+      "kit": "auto-20261210"
     }
   ],
   "views_tried": [
