@@ -877,6 +877,7 @@ def backfill_views(root: Path, studio, now: datetime, log: dict) -> str | None:
             info["views_issues"] = [f"{n['side']}: {' | '.join(n['issues'])}"[:160] for n in notes if n["issues"]][-6:]
             return None
         info["views"] = "made"
+        info.pop("views_issues", None)
         spec["views"], spec["reel_style"] = views, "room_360"
         save(spec_path, spec)
         return kit

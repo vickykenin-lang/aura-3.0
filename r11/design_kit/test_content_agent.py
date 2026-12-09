@@ -413,12 +413,16 @@ class ContentAgentTests(unittest.TestCase):
         self.assertIsNone(ca.backfill_views(self.root, late, now, {"concepts": log["concepts"]}))
         self.assertEqual(late.calls.count("view"), 0)
         (self.root / "r11/design_kit/published.json").unlink()
+        # an earlier try's rejections (a retry after a fixed check) do not outlive the sides that pass
+        log["concepts"][kit]["views_issues"] = ["the TV wall: VIEW_PALETTE_CHANGED:52"]
+        ca.save(self.root / ca.LOG, log)
         # quota back: the next run gives the pending reel its sides
         st2 = FakeStudio()
         ca.run(self.root, st2, now, ca.render_check)
         spec = json.loads(spec_path.read_text())
         self.assertEqual((spec["reel_style"], len(spec["views"])), ("room_360", 3))
         self.assertEqual(json.loads((self.root / ca.LOG).read_text())["concepts"][kit]["views"], "made")
+        self.assertNotIn("views_issues", json.loads((self.root / ca.LOG).read_text())["concepts"][kit])
         self.assertEqual(st2.calls.count("view"), 3)
         log = json.loads((self.root / ca.LOG).read_text())
         self.assertIn({"at": "2026-11-24T21:30:00Z", "result": "views_added", "kit": kit}, log["events"])

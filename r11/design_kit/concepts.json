@@ -519,11 +519,7 @@
           }
         }
       ],
-      "views": "made",
-      "views_issues": [
-        "the railing side: VIEW_PALETTE_CHANGED:52",
-        "the railing side: VIEW_PALETTE_CHANGED:62"
-      ]
+      "views": "made"
     }
   },
   "events": [
