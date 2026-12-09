@@ -53,7 +53,8 @@ SIDES = {
     "Home office": ("the storage wall: full-height shelves and closed cabinets",
                     "the window side: a window with blinds, a lounge chair and a side table",
                     "the door side: a low credenza with art above it and the room door"),
-    "Balcony": ("the railing side: the glass railing with planters and the city skyline beyond it",
+    "Balcony": ("the railing side: the glass railing lined with planter boxes and a pair of outdoor lounge chairs "
+                "facing the city view beyond it",
                 "the wall side: an outdoor wall with a vertical garden and warm wall lights",
                 "the door side: the glass sliding door into the living room with tall planters"),
     "Foyer": ("the main door: the entrance door with a designed door frame and a side wall panel",
@@ -89,11 +90,34 @@ def _edges(img: Image.Image) -> np.ndarray:
     return e / (np.linalg.norm(e) + 1e-9)
 
 
-def view_metrics(render: Image.Image, view: Image.Image) -> dict:
+def _parts(img: Image.Image) -> list[Image.Image]:
+    """The frame, its halves and three 40 % wide strips."""
+    w, h = img.size
+    boxes = [(0, 0, w, h), (0, 0, w // 2, h), (w // 2, 0, w, h), (0, 0, w, h // 2), (0, h // 2, w, h)]
+    boxes += [(int(w * x), 0, int(w * (x + .4)), h) for x in (0, .3, .6)]
+    return [img.crop(b) for b in boxes]
+
+
+# Sides that look out of the room (a balcony's railing side: sky, city and greenery). Their colours are
+# those of the render's own outward part, not of the whole render: on auto-20261211 the lower left of the
+# render (railing and city) alone is 64 from the render's mean, and its railing side failed the palette
+# check twice, at 52 and 62. Such a side is compared with the closest part of the render. Indoor sides
+# keep the whole-frame comparison: the closest part lets 141 of 210 pairs of different concept renders
+# through instead of 100.
+OUTWARD = ("the railing side",)
+
+
+def outward(prompt: str) -> bool:
+    return any(f" of {side}:" in prompt for side in OUTWARD)
+
+
+def view_metrics(render: Image.Image, view: Image.Image, look_out: bool = False) -> dict:
+    mean = _lab_mean(view)
+    parts = _parts(render) if look_out else [render]
     return {"spread": float(_small(view).std()),
             "layout": float((_edges(render) * _edges(view)).sum()),
             "mirror_layout": float((_edges(ImageOps.mirror(render)) * _edges(view)).sum()),
-            "palette_shift": float(np.abs(_lab_mean(render) - _lab_mean(view)).max())}
+            "palette_shift": float(min(np.abs(_lab_mean(p) - mean).max() for p in parts))}
 
 
 # Edge-map correlation with the render: the "turned camera" copies of the first test scored 0.81-0.94,
@@ -101,9 +125,10 @@ def view_metrics(render: Image.Image, view: Image.Image) -> dict:
 SAME_LAYOUT = 0.75
 
 
-def check_view(render: Image.Image, view: Image.Image) -> list[str]:
-    """Deterministic checks of one generated view against the render."""
-    m, issues = view_metrics(render, view), []
+def check_view(render: Image.Image, view: Image.Image, look_out: bool = False) -> list[str]:
+    """Deterministic checks of one generated view against the render; look_out: a side that looks out
+    of the room (OUTWARD)."""
+    m, issues = view_metrics(render, view, look_out), []
     if m["spread"] < 12:
         issues.append("VIEW_BLANK")
     if m["layout"] > SAME_LAYOUT:
@@ -183,7 +208,7 @@ def make_views(studio, render: Image.Image, room: str, prompts: list[str], parse
     for prompt in prompts:
         for _ in range(ATTEMPTS):
             view = make_view(studio, render, prompt)
-            issues = check_view(render, view)
+            issues = check_view(render, view, outward(prompt))
             if not issues:
                 issues = vision_check(studio, render, view, room, parse_json, jpeg)
             if not issues and qa:
@@ -230,7 +255,7 @@ def main(argv=None):
             except Exception as e:   # one failed call must not hide the others
                 entry["views"][name] = {"error": f"{type(e).__name__}: {e}"[:300]}
                 continue
-            issues = check_view(render, view)
+            issues = check_view(render, view, outward(prompt))
             try:
                 issues += vision_check(studio, render, view, room, ca.parse_json, ca.jpeg)
             except Exception as e:
@@ -245,7 +270,7 @@ def main(argv=None):
                 issues.append(f"QA_ERROR:{e}"[:120])
             view.save(out / f"{stem}-{name}.jpg", quality=92)
             strip.paste(view, (k * (render.width + 24), 0))
-            entry["views"][name] = {"issues": issues, "metrics": view_metrics(render, view)}
+            entry["views"][name] = {"issues": issues, "metrics": view_metrics(render, view, outward(prompt))}
         strip.save(out / f"{stem}-strip.jpg", quality=86)
         report[p] = entry
     (out / "report.json").write_text(json.dumps(report, indent=2))

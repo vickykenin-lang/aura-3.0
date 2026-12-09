@@ -424,6 +424,35 @@ class ContentAgentTests(unittest.TestCase):
         self.assertIn({"at": "2026-11-24T21:30:00Z", "result": "views_added", "kit": kit}, log["events"])
         build_kit.build(self.root, spec_path, Path(self.tmp.name) / "kit", with_reel=False)
 
+    def test_c6p_outward_side_compared_with_the_part_of_the_render_it_shows(self):
+        import numpy as np
+        import views as vw
+
+        def bands(cols, across):
+            a = np.zeros((640, 512, 3))
+            for i, c in enumerate(cols):
+                if across:
+                    a[:, i * 512 // len(cols):(i + 1) * 512 // len(cols)] = c
+                else:
+                    a[i * 640 // len(cols):(i + 1) * 640 // len(cols)] = c
+            return Image.fromarray(a.astype("uint8"))
+
+        sky, city = (170, 200, 235), (140, 160, 175)
+        render = bands([sky, city, (150, 100, 55), (225, 215, 195)], True)   # railing and city on the left
+        out = bands([sky, city, sky, city], False)                           # the railing side: sky and city
+        other = bands([(20, 120, 60), (30, 90, 50), (200, 200, 190)], False)  # another design
+        pal = lambda issues: [i for i in issues if i.startswith("VIEW_PALETTE_CHANGED")]  # noqa: E731
+        self.assertTrue(pal(vw.check_view(render, out)))
+        self.assertEqual(pal(vw.check_view(render, out, True)), [])
+        self.assertTrue(pal(vw.check_view(render, other, True)))
+        balcony = vw.side_prompts("balcony sit-out", "Balcony", "Minimalist", ca.STYLE_GUIDE["Minimalist"], [],
+                                  FINISHES["walls"], ca.ROOM_SETTING["Balcony"])
+        self.assertEqual([vw.outward(p) for p in balcony], [True, False, False])
+        for label in vw.SIDES:
+            if label != "Balcony":
+                self.assertFalse(any(vw.outward(p) for p in vw.side_prompts(
+                    "room", label, "Minimalist", ca.STYLE_GUIDE["Minimalist"], [], FINISHES["walls"])), label)
+
     def test_c6l_rejected_topic_moves_to_another_room(self):
         now = datetime(2026, 11, 23, 10, 30, tzinfo=IST)
         first = ca.topic_for(now.date())
