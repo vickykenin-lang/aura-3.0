@@ -493,15 +493,40 @@
         }
       ],
       "views": null
+    },
+    "auto-20261211": {
+      "created_at": "2026-12-09T01:53:22Z",
+      "kit": "auto-20261211",
+      "room": "balcony sit-out",
+      "style": "Minimalist",
+      "title": "Fresh Oasis",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ],
+      "views": "failed",
+      "views_issues": [
+        "the railing side: VIEW_PALETTE_CHANGED:52",
+        "the railing side: VIEW_PALETTE_CHANGED:62"
+      ]
     }
   },
   "events": [
-    {
-      "at": "2026-11-28T18:51:19Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
     {
       "at": "2026-11-28T19:51:20Z",
       "day": "2026-11-29",
@@ -854,11 +879,18 @@
       "day": "2026-12-10",
       "result": "created",
       "kit": "auto-20261210"
+    },
+    {
+      "at": "2026-12-09T01:53:22Z",
+      "day": "2026-12-11",
+      "result": "created",
+      "kit": "auto-20261211"
     }
   ],
   "views_tried": [
     "auto-20261207",
-    "auto-20261209"
+    "auto-20261209",
+    "auto-20261211"
   ],
   "views_later": {
     "at": "2026-12-06T23:51:42Z",
