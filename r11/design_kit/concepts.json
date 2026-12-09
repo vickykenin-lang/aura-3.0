@@ -466,27 +466,67 @@
         }
       ],
       "views": "failed"
+    },
+    "auto-20261210": {
+      "created_at": "2026-12-08T02:51:38Z",
+      "kit": "auto-20261210",
+      "room": "living room",
+      "style": "Vibrant",
+      "title": "Aqua Oasis",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "photorealistic": true,
+            "matches_room": true,
+            "distorted_or_broken_objects": false,
+            "people_present": false,
+            "text_or_logos": false,
+            "premium_designer_look": true,
+            "quality": 9
+          }
+        }
+      ],
+      "views": null
+    },
+    "auto-20261211": {
+      "created_at": "2026-12-09T01:53:22Z",
+      "kit": "auto-20261211",
+      "room": "balcony sit-out",
+      "style": "Minimalist",
+      "title": "Fresh Oasis",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ],
+      "views": "failed",
+      "views_issues": [
+        "the railing side: VIEW_PALETTE_CHANGED:52",
+        "the railing side: VIEW_PALETTE_CHANGED:62"
+      ]
     }
   },
   "events": [
-    {
-      "at": "2026-11-28T16:50:09Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
-      "at": "2026-11-28T17:50:42Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
-      "at": "2026-11-28T18:51:19Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
     {
       "at": "2026-11-28T19:51:20Z",
       "day": "2026-11-29",
@@ -827,11 +867,30 @@
       "day": "2026-12-09",
       "result": "created",
       "kit": "auto-20261209"
+    },
+    {
+      "at": "2026-12-08T01:53:10Z",
+      "day": "2026-12-10",
+      "result": "failed",
+      "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Shows a desk lamp or lighting over the desk | Clearly looks Vibrant in style (bold saturated colours such as emerald green),DESIGN_RULES_FAILED:Shows a desk lamp or lighting over the desk | Clearly looks Vibrant in style (bold saturated colours such as "
+    },
+    {
+      "at": "2026-12-08T02:51:38Z",
+      "day": "2026-12-10",
+      "result": "created",
+      "kit": "auto-20261210"
+    },
+    {
+      "at": "2026-12-09T01:53:22Z",
+      "day": "2026-12-11",
+      "result": "created",
+      "kit": "auto-20261211"
     }
   ],
   "views_tried": [
     "auto-20261207",
-    "auto-20261209"
+    "auto-20261209",
+    "auto-20261211"
   ],
   "views_later": {
     "at": "2026-12-06T23:51:42Z",
