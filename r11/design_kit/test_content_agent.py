@@ -282,7 +282,8 @@ class ContentAgentTests(unittest.TestCase):
     def test_c6h_theme_drives_prompt_checklist_and_eyebrow(self):
         st = FakeStudio()
         now = datetime(2026, 11, 23, 10, 30, tzinfo=IST)
-        room, label, style = ca.topic_for(now.date())
+        dna = ca.dna_for(now.date())
+        label, style = dna["label"], dna["style"]
         ca.run(self.root, st, now, ca.render_check)
         self.assertIn(ca.STYLE_GUIDE[style], st.last_prompt)
         self.assertNotIn("warm cove lighting", st.last_prompt)
@@ -290,8 +291,9 @@ class ContentAgentTests(unittest.TestCase):
         spec = json.loads((self.root / ca.SPECS / "auto-20261123.json").read_text())
         self.assertEqual(spec["hero"]["eyebrow"], f"{style.upper()} · {label.upper()}")
         self.assertTrue(ca.checklist(label, style)[-1].startswith(f"Clearly looks {style} in style"))
-        self.assertEqual(set(ca.STYLES), {"Vibrant", "Modern luxury", "Contemporary", "Minimalist", "High-end",
-                                          "Heritage classic", "Warm modern"})
+        self.assertLessEqual({"Vibrant", "Modern luxury", "Contemporary", "Minimalist", "High-end",
+                              "Heritage classic", "Warm modern"}, set(ca.STYLES))   # the founder's themes stay
+        self.assertEqual(set(ca.PALETTES), set(ca.STYLES))
 
     def test_c6i_formats_rotate(self):
         from datetime import date
@@ -355,7 +357,8 @@ class ContentAgentTests(unittest.TestCase):
         spec = json.loads(spec_path.read_text())
         self.assertEqual(spec["reel_style"], "room_360")
         self.assertEqual([v["path"] for v in spec["views"]], [f"{ca.CONCEPTS}/{kit}-side{i}.jpg" for i in (1, 2, 3)])
-        room, label, style = ca.topic_for(now.date())
+        made = json.loads((self.root / ca.LOG).read_text())["concepts"][kit]["dna"]
+        label, style = made["label"], made["style"]
         import views as vw
         self.assertEqual([v["side"] for v in spec["views"]],
                          [s.split(":")[0].removeprefix("the ") for s in vw.sides_for(label)])
@@ -459,7 +462,7 @@ class ContentAgentTests(unittest.TestCase):
 
     def test_c6l_rejected_topic_moves_to_another_room(self):
         now = datetime(2026, 11, 23, 10, 30, tzinfo=IST)
-        first = ca.topic_for(now.date())
+        first = ca.dna_for(now.date())
         st = FakeStudio(design_fail=ca.MAX_IMAGE_ATTEMPTS)          # every image of the first room fails
         out = ca.run(self.root, st, now, ca.render_check)
         self.assertIn("IMAGE_REJECTED", out["last_event"]["error"])
@@ -467,8 +470,8 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual(out["created"], ["auto-20261123"])
         log = json.loads((self.root / ca.LOG).read_text())
         made = log["concepts"]["auto-20261123"]
-        self.assertEqual((made["room"], made["style"]), ca.topic_for(now.date(), 1)[::2])
-        self.assertNotEqual(ca.topic_for(now.date(), 1)[1], first[1])
+        self.assertEqual(made["dna"], ca.dna_for(now.date(), 1))
+        self.assertNotEqual(made["room"], first["room"])
 
     def test_c7_brief_rules(self):
         self.assertEqual(ca.check_brief(BRIEF), [])
@@ -481,10 +484,68 @@ class ContentAgentTests(unittest.TestCase):
         self.assertFalse(ca._same_detail("Ornate floral patterned rug", "Fluted panel wardrobe"))
         self.assertFalse(ca._same_detail("Cove light + backlit wall panel", "Walnut slats + long low console"))
 
-    def test_c8_topic_rotation_has_no_repeat_within_12_days(self):
+    def test_c9_design_dna_varies_from_day_to_day(self):
+        start, history = datetime(2026, 12, 13).date(), []
+        for k in range(60):
+            day = start + timedelta(days=k)
+            dna = ca.dna_for(day, 0, history)
+            self.assertEqual(dna, ca.dna_for(day, 0, list(history)))          # a retry redraws nothing
+            for key, window in ca.DNA_WINDOW.items():
+                recent = [h[key] for h in history[-window:]]
+                if dna[key] is not None and key != "palette":
+                    self.assertNotIn(dna[key], recent, (str(day), key))
+            self.assertIn(dna["palette"], ca.PALETTES[dna["style"]])
+            self.assertIn(dna["hero"], [h for h, unsuited in ca.HEROES if dna["label"] not in unsuited])
+            self.assertEqual(dna["ceiling"] is None, dna["label"] in ca.ROOM_SETTING)
+            history.append(dna)
+        self.assertEqual({h["style"] for h in history}, set(ca.STYLES))
+        self.assertEqual({h["camera"] for h in history}, set(ca.CAMERAS))
+        self.assertGreater(len({h["palette"] for h in history}), 25)
+
+    def test_c9b_dna_reaches_brief_and_prompt_within_the_worker_limit(self):
+        st = FakeStudio()
+        now = datetime(2026, 11, 23, 10, 30, tzinfo=IST)
+        ca.run(self.root, st, now, ca.render_check)
+        dna = json.loads((self.root / ca.LOG).read_text())["concepts"]["auto-20261123"]["dna"]
+        self.assertEqual(dna, ca.dna_for(now.date()))
+        for part in ("palette", "hero", "camera", "light"):
+            self.assertIn(dna[part], st.last_prompt, part)
+        self.assertNotIn("Designer false ceiling with cove lighting", st.last_prompt)
+        # the next day keeps away from today's choices (history read from the concept log)
+        nxt = ca.dna_for(now.date() + timedelta(days=1), 0, ca.dna_history(self.root, "auto-20261124"))
+        self.assertNotEqual((nxt["style"], nxt["camera"]), (dna["style"], dna["camera"]))
+        self.assertNotEqual(nxt["style"], dna["style"])
+        # a 700-character scene, every room and theme: the prompt fits the Worker's limit and keeps its rules
+        scene = ("A long scene sentence with many furnishing words, " * 20)[:700]
+        for _, label in ca.ROOMS:
+            for style in ca.STYLES:
+                d = dict(ca.dna_for(now.date(), 0), label=label, style=style, palette=ca.PALETTES[style][0],
+                         ceiling=None if label in ca.ROOM_SETTING else ca.CEILINGS[-1])
+                ca.make_image(st, "a fairly long room name here", style, scene, label, d)
+                self.assertLessEqual(len(st.last_prompt), ca.PROMPT_MAX, (label, style))
+                self.assertTrue(st.last_prompt.endswith("logos or watermarks."), (label, style))
+                self.assertIn(ca.DESIGN_RULES[label]["avoid"][-1].removeprefix("a ").removeprefix("an "),
+                              st.last_prompt)
+
+    def test_c9c_samples_follow_the_coming_days_dna(self):
+        import samples
+        now = datetime(2026, 11, 23, 10, 30, tzinfo=IST)
+        ca.run(self.root, FakeStudio(), now, ca.render_check)          # auto-20261123 is in the log
+        sched_before = (self.root / ca.SCHEDULE).read_text()
+        out = Path(self.tmp.name) / "samples"
+        report = samples.samples(self.root, FakeStudio(), out, 2)
+        self.assertEqual(list(report), ["2026-11-24", "2026-11-25"])
+        made = json.loads((self.root / ca.LOG).read_text())["concepts"]["auto-20261123"]["dna"]
+        first = ca.dna_for(datetime(2026, 11, 24).date(), 0, [made])
+        self.assertEqual(report["2026-11-24"]["dna"], first)
+        self.assertEqual(report["2026-11-25"]["dna"], ca.dna_for(datetime(2026, 11, 25).date(), 0, [made, first]))
+        self.assertTrue(all((out / e["image"]).exists() for e in report.values()))
+        self.assertEqual((self.root / ca.SCHEDULE).read_text(), sched_before)   # nothing scheduled
+
+    def test_c8_topic_rotation_has_no_repeat_within_14_days(self):
         start = datetime(2026, 11, 23).date()
-        topics = [ca.topic_for(start + timedelta(days=k))[:2] for k in range(12)]
-        self.assertEqual(len({t[0] for t in topics}), 12)
+        topics = [ca.topic_for(start + timedelta(days=k)) for k in range(len(ca.ROOMS))]
+        self.assertEqual(len({t[0] for t in topics}), len(ca.ROOMS))
 
 
 if __name__ == "__main__":

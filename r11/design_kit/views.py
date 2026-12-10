@@ -66,6 +66,12 @@ SIDES = {
     "Guest room": ("the wardrobe wall: a wardrobe with shutters and a full-length mirror",
                    "the window side: a window with curtains and a reading chair",
                    "the door side: a luggage bench, a wall mirror and the room door"),
+    "Powder room": ("the door side: the powder room door with a tall planter and framed art",
+                    "the side wall: a lit wall niche with decor objects above a slim ledge",
+                    "the far wall: a feature wall with wall sconces and a small bench"),
+    "Bar unit": ("the seating side: lounge chairs with a side table and a floor lamp",
+                 "the window side: a window with curtains, a planter and an accent chair",
+                 "the entrance side: the opening into the room with a console and art"),
 }
 DEFAULT_SIDES = ("the opposite wall of the room", "the window side of the room", "the entrance side of the room")
 PROMPT = ("Award-winning interior design portfolio photograph of {side}, in a premium {style} {room} {place}, designed "
@@ -184,7 +190,8 @@ def side_prompts(room: str, label: str | None, style: str, style_text: str, tile
                  setting: str | None = None) -> list[str]:
     materials = ", ".join(f"{t['name'].lower()} ({t['use'].lower()})" if t.get("use") else t["name"].lower() for t in tiles[:4])
     place = setting or "in a modern Delhi NCR apartment"
-    ceiling = "" if setting else "Designer false ceiling with cove lighting, "
+    # the render's own ceiling is in the finishes (v2 ceilings vary); the stock line only when it is not
+    ceiling = "" if setting or "ceiling " in finishes else "Designer false ceiling with cove lighting, "
     return [PROMPT.format(side=side, style=style, room=room, place=place, style_text=style_text, finishes=finishes,
                           materials=materials or "natural materials", ceiling=ceiling) for side in sides_for(label)]
 

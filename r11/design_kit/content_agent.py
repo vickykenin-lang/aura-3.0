@@ -5,7 +5,9 @@ Every run (hourly, inside the autopost workflow) it keeps the next 48 h of the s
 filled: 07:00 IST = reel, 19:00 IST = carousel, one new concept per day.
 
 For a missing day it:
-  1. picks a room + style from a fixed rotation (no repeats inside 12 days),
+  1. picks the day's design DNA: room from a fixed rotation (no repeats inside 14 days) and style,
+     colour palette, signature feature, ceiling, lighting mood and camera, each kept away from the
+     choices of the last days (dna_for),
   2. asks the text model for a short brief (title, problem, 3 fixes, caption body),
      validated by code: lengths, no prices/offers/links/phone numbers,
   3. generates the concept image (FLUX.2 klein 9B) and rejects it unless OCR finds no
@@ -27,6 +29,7 @@ import hashlib
 import io
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -60,7 +63,7 @@ ROOMS = [
     ("dining area", "Dining"), ("kids bedroom", "Kids room"), ("bedroom wardrobe wall", "Wardrobe"),
     ("pooja unit corner in a living area", "Pooja unit"), ("home office nook", "Home office"),
     ("balcony sit-out", "Balcony"), ("entrance foyer", "Foyer"), ("TV unit wall in a living room", "TV wall"),
-    ("guest bedroom", "Guest room"),
+    ("guest bedroom", "Guest room"), ("powder room", "Powder room"), ("bar unit in a living area", "Bar unit"),
 ]
 # What an interior designer insists on for each room: used in the brief, the image prompt and a
 # checklist the vision model must pass item by item (a premium-looking image is not enough).
@@ -100,6 +103,12 @@ DESIGN_RULES = {   # only things a reviewer can SEE in one photo (no heights, er
                 "avoid": ["visible hanging cables", "a TV mounted near the ceiling"]},
     "Guest room": {"must": ["a bed with a bedside table", "a wardrobe or cabinets", "a reading lamp or wall light"],
                    "avoid": ["an office desk dominating the room", "a crystal chandelier"]},
+    "Powder room": {"must": ["a vanity counter with a wash basin", "a large statement mirror",
+                             "wall lights or a backlit mirror"],
+                    "avoid": ["a toilet in the foreground", "a bed"]},
+    "Bar unit": {"must": ["a bar counter or bar cabinet", "lit display shelves with glassware and decanters",
+                          "bar stools or lounge chairs"],
+                 "avoid": ["bottles with readable labels", "a bed", "a kitchen cooktop"]},
 }
 
 
@@ -111,25 +120,82 @@ def checklist(label: str, style: str | None = None) -> list[str]:
     return items
 
 
-# Founder's themes. Each recipe names palette, materials, lighting and signature pieces, so the image
-# really changes with the theme (a theme name alone keeps producing the same beige room).
+# Themes: the founder's seven (warm, vibrant, modern luxury, contemporary, minimalist, high-end, old style)
+# and six more from 2026 Indian luxury trends (craft-led, quiet, biophilic). Each recipe names forms,
+# materials and signature pieces; its first phrase is what the designer checklist asks the vision model to
+# see. The colours come from PALETTES, so one theme no longer comes back in the same colours (v1 drew
+# "Vibrant" as emerald walls with coral curtains on 1, 3 and 10 Dec 2026).
 STYLE_GUIDE = {
-    "Vibrant": "bold saturated colours such as emerald green, mustard, coral and cobalt blue, colour-blocked "
-               "walls, patterned upholstery and rugs, playful art, brass accents, bright cheerful daylight",
-    "Modern luxury": "polished marble, brushed brass inlays, velvet and boucle upholstery, high-gloss lacquer, "
-                     "fluted panels, sculptural statement lighting, champagne and ivory palette with black accents",
-    "Contemporary": "clean straight lines, greige and white palette with one strong accent colour, matte finishes, "
-                    "large-format tiles, linear profile lights, slim black metal details, crisp daylight",
-    "Minimalist": "off-white and light oak palette, handle-less hidden storage, very few carefully chosen objects, "
-                  "clean uncluttered surfaces, soft diffused natural light, calm negative space",
-    "High-end": "rich dark palette of charcoal, deep green and smoked walnut, backlit onyx or book-matched stone, "
-                "bespoke joinery, designer lighting, leather and wool textures, statement art, dramatic moody light",
-    "Heritage classic": "old-world Indian heritage style: carved teak wood, jaali screens, arches, brass and copper "
-                        "accents, ornate mouldings, jewel-tone fabrics in deep red, indigo and emerald, antique-style "
-                        "furniture, traditional patterns, warm lamp light",
-    "Warm modern": "warm ivory, beige and walnut palette, natural stone, linen textures, soft layered warm lighting",
+    "Vibrant": "bold saturated colour-blocked walls, patterned upholstery and rugs, playful art, brass accents, "
+               "bright cheerful daylight",
+    "Modern luxury": "polished marble with brushed brass inlays, velvet and boucle upholstery, high-gloss lacquer, "
+                     "fluted panels, sculptural statement lighting",
+    "Contemporary": "clean straight lines with matte finishes, large-format tiles, linear profile lights, slim "
+                    "black metal details, crisp daylight",
+    "Minimalist": "very few carefully chosen objects with handle-less hidden storage, clean uncluttered surfaces, "
+                  "soft diffused natural light, calm negative space",
+    "High-end": "bespoke joinery with backlit onyx or book-matched stone, designer lighting, leather and wool "
+                "textures, statement art, dramatic moody light",
+    "Heritage classic": "old-world Indian heritage style with carved teak wood, jaali screens, arches, brass and "
+                        "copper accents, ornate mouldings, antique-style furniture, traditional patterns, warm lamp light",
+    "Warm modern": "soft warm modern look with natural stone, linen textures, rounded furniture, soft layered warm "
+                   "lighting",
+    "Japandi": "Japanese-Scandinavian calm with low wooden furniture, slatted wood, paper and linen lamps, handmade "
+               "ceramics, natural fibres",
+    "Indian contemporary": "modern Indian craft-led design with cane and rattan, jaali patterns, brass inlay, "
+                           "handwoven dhurries, block-print textiles, clean modern lines",
+    "Art Deco": "glamorous Art Deco revival with geometric patterns, curved and fluted furniture, lacquered "
+                "surfaces, brass trims, globe lights, velvet",
+    "Quiet luxury": "understated quiet luxury with limewash walls, travertine, boucle and wool textures, sculptural "
+                    "minimal furniture, hidden lighting, gallery-like calm",
+    "Biophilic": "biophilic design with lush indoor plants and a planted green wall, natural wood and stone, "
+                 "organic curved shapes, rattan, generous daylight",
+    "Mid-century modern": "mid-century modern with tapered wooden legs, walnut furniture, curved sofas, globe and "
+                          "arc lamps, geometric rugs",
 }
 STYLES = list(STYLE_GUIDE)
+PALETTES = {
+    "Vibrant": ["emerald green, coral and mustard", "cobalt blue, tangerine and white", "fuchsia pink, teal and gold"],
+    "Modern luxury": ["champagne and ivory with black accents", "taupe, cream and bronze", "dove grey, white and gold"],
+    "Contemporary": ["greige and white with a terracotta accent", "warm grey and white with a teal accent",
+                     "sand and white with a cobalt accent"],
+    "Minimalist": ["off-white and light oak", "pale grey and ash wood", "warm white, travertine and natural linen"],
+    "High-end": ["charcoal, deep green and smoked walnut", "midnight blue, cognac leather and brass",
+                 "espresso, oxblood and bronze"],
+    "Heritage classic": ["deep red, indigo and emerald jewel tones", "saffron, ivory and teak",
+                         "peacock blue, maroon and antique gold"],
+    "Warm modern": ["warm ivory, beige and walnut", "caramel, cream and oak", "mushroom, sand and smoked oak"],
+    "Japandi": ["oat, light ash and charcoal", "sage green, cream and oak", "warm white, walnut and black"],
+    "Indian contemporary": ["terracotta, indigo and ivory", "mustard, teak and off-white", "sage, rust and brass"],
+    "Art Deco": ["emerald, black and gold", "navy, blush pink and brass", "teal, ivory and bronze"],
+    "Quiet luxury": ["stone, taupe and ivory", "greige, chocolate and cream", "sand, olive and oatmeal"],
+    "Biophilic": ["leaf green, warm wood and cream", "moss, clay and linen", "fern green, sand and teak"],
+    "Mid-century modern": ["walnut, mustard and teal", "teak, burnt orange and olive", "walnut, navy and cream"],
+}
+# v1 drew every room the same way: eye-level from the middle, tray ceiling with cove light, a pendant in the
+# centre, sheer curtains on the back wall, a rug in the middle (contact sheet of 26 Nov - 12 Dec 2026). The
+# day's DNA varies the ceiling, the light, the camera and one signature feature as well.
+CEILINGS = ["a tray false ceiling with a concealed cove light", "a flat plaster ceiling with slim magnetic track lights",
+            "a wooden slat ceiling with hidden linear lights", "a coffered ceiling with recessed panels",
+            "a plain ceiling with recessed spotlights and one sculptural pendant",
+            "a soft curved-edge false ceiling with a glowing perimeter"]
+LIGHTS = ["bright morning daylight", "warm golden-hour sunlight with long soft shadows",
+          "blue-hour dusk outside with every designer light glowing warm inside", "soft overcast daylight",
+          "evening ambience with warm lamps and accent lights on"]
+CAMERAS = ["eye-level one-point perspective facing the feature wall",
+           "two-point perspective from a corner showing two walls",
+           "slightly low camera angle looking towards the feature wall",
+           "view framed through an open doorway or arch", "three-quarter view from beside the main furniture"]
+# signature features and the rooms they do not suit
+HEROES = [("a curved fluted wall panel", ()), ("a book-matched marble feature wall", ()),
+          ("an arched niche with backlit shelves", ("Balcony",)), ("a cane and teak jaali partition", ("Powder room",)),
+          ("a textured limewash wall with sculptural wall sconces", ()), ("a ribbed glass partition", ("Balcony",)),
+          ("a hand-painted botanical mural without any lettering", ()),
+          ("a backlit onyx panel", ("Balcony", "Kids room")),
+          ("a wall of floor-to-ceiling display shelves", ("Powder room", "Balcony", "Kitchen")),
+          ("a terrazzo surface with brass inlay strips", ())]
+# days an earlier choice stays out of the draw (the room has its own 14-day rotation)
+DNA_WINDOW = {"style": 6, "palette": 30, "hero": 6, "ceiling": 3, "light": 2, "camera": 2}
 MATERIALS = ["Walnut wood", "Oak wood", "Teak wood", "Ash wood", "Marble", "Travertine", "Granite",
              "Terrazzo", "Matte plaster", "Textured plaster", "Painted wall", "Wallpaper", "Linen fabric",
              "Boucle fabric", "Velvet", "Leather", "Cotton fabric", "Jute", "Wool rug", "Brass",
@@ -258,13 +324,37 @@ def jpeg(img: Image.Image, quality=90, max_side=None) -> bytes:
 
 
 # ---------------- planning ----------------
-def topic_for(day: date, shift: int = 0) -> tuple[str, str, str]:
-    """Room and theme of a day. shift > 0 moves to another room after the day's images were rejected
+def topic_for(day: date, shift: int = 0) -> tuple[str, str]:
+    """Room of a day. shift > 0 moves to another room after the day's images were rejected
     (29 Nov 2026: the balcony failed again and again and the reels stopped)."""
     n = (day - date(2026, 1, 1)).days
-    room, label = ROOMS[(n + 5 * shift) % len(ROOMS)]
-    style = STYLES[(n * 3 + n // len(ROOMS)) % len(STYLES)]
-    return room, label, style
+    return ROOMS[(n + 5 * shift) % len(ROOMS)]
+
+
+def dna_for(day: date, shift: int = 0, history: list[dict] | tuple = ()) -> dict:
+    """The day's design DNA: its room (topic_for) and a style, colour palette, signature feature,
+    ceiling, lighting mood and camera, each drawn from the options the last days did not use
+    (DNA_WINDOW; history: earlier days' DNA, oldest first). The same day, shift and history always give
+    the same DNA, so a retry redraws nothing."""
+    room, label = topic_for(day, shift)
+    rng = random.Random(f"{day.isoformat()}:{shift}")
+
+    def pick(key, options):
+        used = [h.get(key) for h in history[-DNA_WINDOW[key]:]]
+        fresh = [o for o in options if o not in used]
+        return rng.choice(fresh or list(options))
+
+    style = pick("style", STYLES)
+    return {"room": room, "label": label, "style": style, "palette": pick("palette", PALETTES[style]),
+            "hero": pick("hero", [h for h, unsuited in HEROES if label not in unsuited]),
+            "ceiling": None if label in ROOM_SETTING else pick("ceiling", CEILINGS),
+            "light": pick("light", LIGHTS), "camera": pick("camera", CAMERAS)}
+
+
+def dna_history(root: Path, before: str) -> list[dict]:
+    """DNA of the concepts made before kit `before`, oldest first (v1 concepts: their style only)."""
+    concepts = load(root / LOG, {"concepts": {}})["concepts"]
+    return [c.get("dna") or {"style": c.get("style")} for k, c in sorted(concepts.items()) if k < before]
 
 
 def missing_days(sched: dict, now: datetime) -> list[tuple[date, list[str]]]:
@@ -318,21 +408,35 @@ def check_brief(b: dict) -> list[str]:
     return issues
 
 
-def write_brief(studio, room, label, style) -> dict:
+def dna_lines(dna: dict | None) -> str:
+    """The parts of the day's DNA that the brief and the image prompt must both follow."""
+    if not dna:
+        return ""
+    lines = [f"Colour palette: {dna['palette']}", f"Signature feature: {dna['hero']}"]
+    if dna.get("ceiling"):
+        lines.append(f"Ceiling: {dna['ceiling']}")
+    return ". ".join(lines) + "."
+
+
+def write_brief(studio, room, label, style, dna=None) -> dict:
     system = ("You are the content designer for Design Infra, a residential interior design studio in Delhi NCR. "
               "Audience: Indian homeowners of 2BHK/3BHK apartments. Never mention prices, budgets, discounts, offers, "
               "guarantees, timelines, phone numbers, links, brands or competitors. Return JSON only.")
+    must = (f"The day's design DNA, follow it exactly: {dna_lines(dna)} Lighting mood: {dna['light']}.\n"
+            if dna else "")
+    ceiling = ("the ceiling given in the DNA" if dna and dna.get("ceiling")
+               else "the ceiling design (false ceiling, cove or profile lighting)")
     user = (f"Create one Instagram design concept: a {style} {room} for a Delhi NCR apartment.\n"
-            f"Style recipe ({style}): {STYLE_GUIDE[style]}. The scene must clearly follow this recipe.\n"
+            f"Style recipe ({style}): {STYLE_GUIDE[style]}. The scene must clearly follow this recipe.\n{must}"
             "Fields (character limits are hard limits):\n"
             "- title: max 26 chars, English, catchy, fitting the style (e.g. 'Emerald family lounge')\n"
             "- subtitle: max 66 chars, English, what makes the space special\n"
             "- scene: max 700 chars, a precise visual description for an image generator of a premium, "
             "professionally designed and fully styled room (never a plain or rental-looking room). It must name: "
-            "the ceiling design (false ceiling, cove or profile lighting), a statement light, one feature wall "
+            f"{ceiling}, a statement light, the signature feature or one feature wall "
             "treatment (panelling, fluting, stone, wallpaper or texture), flooring, the main furniture, soft "
-            "furnishings (rug, curtains, cushions) and decor (art, plants, vases). It must also show the 3 solutions. "
-            "Realistic for an Indian apartment. No people, no text.\n"
+            "furnishings (rug, curtains, cushions) and decor (art, plants, vases), all in the palette. It must also "
+            "show the 3 solutions. Realistic for an Indian apartment. No people, no text.\n"
             f"- fix_title: max 30 chars, English headline for a problem-solution slide about this {label.lower()}\n"
             "- problem: max 115 chars, Hinglish, a specific everyday problem homeowners face in this room "
             "(e.g. 'Dining chhota hai, kitchen se aate-jaate chairs se takkar hoti hai')\n"
@@ -438,7 +542,10 @@ ROOM_SETTING = {
 }
 
 
-def make_image(studio, room, style, scene, label=None) -> tuple[Image.Image, list]:
+PROMPT_MAX = 2000   # the content-studio Worker keeps only the first 2000 characters of an image prompt
+
+
+def make_image(studio, room, style, scene, label=None, dna=None) -> tuple[Image.Image, list]:
     lead, avoid = "", ""
     if label:   # the image model weighs early words most: the must-haves go first, the must-nots last
         r = DESIGN_RULES[label]
@@ -446,12 +553,24 @@ def make_image(studio, room, style, scene, label=None) -> tuple[Image.Image, lis
         avoid = " No " + ", no ".join(a.removeprefix("a ").removeprefix("an ") for a in r["avoid"]) + "."
     setting = ROOM_SETTING.get(label or "")
     place = setting or "in a modern Delhi NCR apartment"
-    ceiling = "" if setting else "Designer false ceiling with cove lighting, "
-    prompt = (f"Award-winning interior design portfolio photograph of a premium {style} {room}{lead}, {place}, "
-              f"designed and styled by a luxury interior design studio. Style: {STYLE_GUIDE[style]}. "
-              f"{scene}{avoid} {ceiling}layered textures, curated decor. Eye-level "
-              "wide-angle architectural photography, vertical composition, realistic natural light, realistic proportions "
-              "and materials, high detail, sharp focus. No people. Absolutely no text, letters, logos or watermarks.")
+    if dna:   # v2: the day's palette, signature feature, ceiling, light and camera
+        look = f"{dna_lines(dna)} "
+        ceiling = ""
+        camera = (f"Camera: {dna['camera']}, wide-angle architectural photography, vertical composition. "
+                  f"Lighting: {dna['light']}, realistic light")
+    else:
+        look = ""
+        ceiling = "" if setting else "Designer false ceiling with cove lighting, "
+        camera = "Eye-level wide-angle architectural photography, vertical composition, realistic natural light"
+    head = (f"Award-winning interior design magazine photograph of a premium {style} {room}{lead}, {place}, "
+            f"designed and styled by a luxury interior design studio. Style: {STYLE_GUIDE[style]}. {look}")
+    tail = (f"{avoid} {ceiling}layered textures, curated decor, editorial styling. {camera}, realistic "
+            "proportions and materials, high detail, sharp focus. No people. Absolutely no text, letters, logos or "
+            "watermarks.")
+    room_for_scene = PROMPT_MAX - len(head) - len(tail)
+    if len(scene) > room_for_scene:   # the Worker cuts prompts at PROMPT_MAX: shorten the scene, never the rules
+        scene = scene[:room_for_scene].rsplit(" ", 1)[0].rstrip(",;") + "."
+    prompt = head + scene + tail
     attempts = []
     for _ in range(MAX_IMAGE_ATTEMPTS):
         img = Image.open(io.BytesIO(studio.image(prompt))).convert("RGB")
@@ -772,20 +891,22 @@ def room_views(root: Path, studio, img: Image.Image, kit: str, room: str, label:
 
 def create_concept(root: Path, studio, day: date, slots: list[str], render_check=None, shift=0) -> dict:
     kit = f"auto-{day:%Y%m%d}"
-    room, label, style = topic_for(day, shift)
+    dna = dna_for(day, shift, dna_history(root, kit))
+    room, label, style = dna["room"], dna["label"], dna["style"]
     image_rel = f"{CONCEPTS}/{kit}.jpg"
     draft_path = root / DRAFTS / f"{kit}.json"
     draft = load(draft_path, None)
     if draft and (root / image_rel).exists() and draft.get("room") == room and draft.get("style") == style:
         brief, attempts = draft["brief"], draft["image_attempts"]
+        dna = draft.get("dna") or dna
         img = Image.open(root / image_rel).convert("RGB")
     else:
-        brief = write_brief(studio, room, label, style)
-        img, attempts = make_image(studio, room, style, brief["scene"], label)
+        brief = write_brief(studio, room, label, style, dna)
+        img, attempts = make_image(studio, room, style, brief["scene"], label, dna)
         (root / CONCEPTS).mkdir(parents=True, exist_ok=True)
         img.save(root / image_rel, "JPEG", quality=92, subsampling=0)
         img = Image.open(root / image_rel).convert("RGB")     # work from the exact saved bytes
-        draft = {"room": room, "style": style, "brief": brief, "image_attempts": attempts, "failures": 0}
+        draft = {"room": room, "style": style, "dna": dna, "brief": brief, "image_attempts": attempts, "failures": 0}
         save(draft_path, draft)
     spec_path = root / SPECS / f"{kit}.json"
     try:
@@ -832,7 +953,7 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
                                "at": datetime.combine(day, t, IST).isoformat()})
     sched["items"].sort(key=lambda i: i["at"])
     save(root / SCHEDULE, sched)
-    return {"kit": kit, "room": room, "style": style, "title": brief["title"], "slots": slots,
+    return {"kit": kit, "room": room, "style": style, "dna": dna, "title": brief["title"], "slots": slots,
             "image_attempts": attempts, "views": views_status,
             **({"views_issues": [f"{n['side']}: {' | '.join(n['issues'])}"[:160] for n in notes if n["issues"]][-6:]}
                if views_status == "failed" else {})}

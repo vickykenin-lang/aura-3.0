@@ -2,7 +2,8 @@ name: AURA3 R11 Drawing test
 
 # Manual only: sends concept renders to the content-studio Worker's FLUX.2 klein reference edit,
 # either as line drawings (tool: drawing) or as the other sides of the room for the 360 reel
-# (tool: views), and force-pushes the results to the orphan branch r11/drawing-review for review
+# (tool: views), or makes sample concepts of the coming days with the design DNA (tool: samples,
+# images input ignored), and force-pushes the results to the orphan branch r11/drawing-review for review
 # (artifact storage is not reachable from the review session). Posts nothing and never touches main.
 # Run it on main or r11/design-kit: the Worker accepts OIDC tokens from those two refs only.
 on:
@@ -12,10 +13,10 @@ on:
         description: 'space-separated render paths'
         default: 'campaigns/r11/concepts/auto-20261126.jpg campaigns/r11/concepts/auto-20261127.jpg'
       tool:
-        description: 'drawing or views'
+        description: 'drawing, views or samples'
         default: 'drawing'
       options:
-        description: 'views only: extra flags, e.g. --sides 2'
+        description: 'views: --sides 2; samples: --count 3'
         default: ''
 
 permissions:
@@ -43,11 +44,15 @@ jobs:
           TOOL: ${{ inputs.tool }}
           OPTIONS: ${{ inputs.options }}
         run: |
-          case "$TOOL" in drawing|views) ;; *) echo "unknown tool: $TOOL"; exit 1 ;; esac
+          case "$TOOL" in drawing|views|samples) ;; *) echo "unknown tool: $TOOL"; exit 1 ;; esac
           args=()
           for o in $OPTIONS; do
-            case "$o" in --sides|[0-9]) args+=("$o") ;; *) echo "unknown option: $o"; exit 1 ;; esac
+            case "$o" in --sides|--count|[0-9]) args+=("$o") ;; *) echo "unknown option: $o"; exit 1 ;; esac
           done
+          if [ "$TOOL" = samples ]; then
+            python r11/design_kit/samples.py "${args[@]}" --out drawing-out
+            exit
+          fi
           # shellcheck disable=SC2086  # IMAGES is a space-separated list of paths
           python "r11/design_kit/$TOOL.py" $IMAGES "${args[@]}" --out drawing-out
       - name: Push results to the review branch
