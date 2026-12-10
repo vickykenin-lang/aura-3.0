@@ -565,7 +565,7 @@ def make_image(studio, room, style, scene, label=None, dna=None) -> tuple[Image.
     head = (f"Award-winning interior design magazine photograph of a premium {style} {room}{lead}, {place}, "
             f"designed and styled by a luxury interior design studio. Style: {STYLE_GUIDE[style]}. {look}")
     tail = (f"{avoid} {ceiling}layered textures, curated decor, editorial styling. {camera}, realistic "
-            "proportions and materials, high detail, sharp focus. No people. Absolutely no text, letters, logos or "
+            "proportions and materials, high detail, sharp focus. No people, no CCTV cameras. Absolutely no text, letters, logos or "
             "watermarks.")
     room_for_scene = PROMPT_MAX - len(head) - len(tail)
     if len(scene) > room_for_scene:   # the Worker cuts prompts at PROMPT_MAX: shorten the scene, never the rules
