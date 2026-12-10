@@ -1,0 +1,74 @@
+{
+  "2026-12-13": {
+    "dna": {
+      "room": "TV unit wall in a living room",
+      "label": "TV wall",
+      "style": "Indian contemporary",
+      "palette": "terracotta, indigo and ivory",
+      "hero": "a ribbed glass partition",
+      "ceiling": "a soft curved-edge false ceiling with a glowing perimeter",
+      "light": "evening ambience with warm lamps and accent lights on",
+      "camera": "eye-level one-point perspective facing the feature wall"
+    },
+    "title": "Glowing Lounge",
+    "attempts": [
+      {
+        "ok": true,
+        "why": "",
+        "qa": {
+          "distorted_or_broken_objects": false,
+          "matches_room": true,
+          "people_present": false,
+          "photorealistic": true,
+          "premium_designer_look": true,
+          "quality": 9,
+          "text_or_logos": false
+        }
+      }
+    ],
+    "image": "sample-20261213.jpg"
+  },
+  "2026-12-14": {
+    "dna": {
+      "room": "guest bedroom",
+      "label": "Guest room",
+      "style": "Quiet luxury",
+      "palette": "greige, chocolate and cream",
+      "hero": "a wall of floor-to-ceiling display shelves",
+      "ceiling": "a wooden slat ceiling with hidden linear lights",
+      "light": "bright morning daylight",
+      "camera": "two-point perspective from a corner showing two walls"
+    },
+    "title": "GUEST RETREAT",
+    "attempts": [
+      {
+        "ok": true,
+        "why": "",
+        "qa": {
+          "distorted_or_broken_objects": false,
+          "matches_room": true,
+          "people_present": false,
+          "photorealistic": true,
+          "premium_designer_look": true,
+          "quality": 9,
+          "text_or_logos": false
+        }
+      }
+    ],
+    "image": "sample-20261214.jpg"
+  },
+  "2026-12-15": {
+    "dna": {
+      "room": "powder room",
+      "label": "Powder room",
+      "style": "Modern luxury",
+      "palette": "taupe, cream and bronze",
+      "hero": "a textured limewash wall with sculptural wall sconces",
+      "ceiling": "a plain ceiling with recessed spotlights and one sculptural pendant",
+      "light": "blue-hour dusk outside with every designer light glowing warm inside",
+      "camera": "slightly low camera angle looking towards the feature wall"
+    },
+    "title": "Glam Powder",
+    "error": "AgentError: STUDIO_429:daily_cap_reached:"
+  }
+}
