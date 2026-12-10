@@ -260,6 +260,15 @@
       "published_at": "2026-12-09T13:48:14Z",
       "caption_sha256": "8a55bb1f4921495ae4d1bf702d3d9abd66d96c750f6970aa3a759e4e6e51f676",
       "permalink": "https://www.instagram.com/p/DguuQfLlSYm/"
+    },
+    "20261210-am-reel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261210",
+      "format": "reel",
+      "media_id": "18231130231338510",
+      "published_at": "2026-12-10T01:48:21Z",
+      "caption_sha256": "0270db37a70a8e9361e804ca2ec9198495061125f99b6ff79d106a4726b288f5",
+      "permalink": "https://www.instagram.com/reel/DgwAr5AgL02/"
     }
   }
 }
