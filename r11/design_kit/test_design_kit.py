@@ -247,6 +247,30 @@ class FormatTests(unittest.TestCase):
             with self.assertRaisesRegex(build_kit.KitError, "VIEW_SHA256_MISMATCH"):
                 build_kit.build(ROOT, spec, Path(tmp) / "kit", with_reel=False)
 
+    def test_f6_360_reel_does_not_write_360(self):
+        # founder, 11 Dec 2026: "360 likhne ki bhi zarurat nhi hai": the turning room says it on its own
+        from unittest import mock
+        import music
+        texts, real_card, real_tag = [], build_kit.card_layer, build_kit._tag_layer
+
+        def card(title, sub, disclosure=None):
+            texts.extend([title, sub])
+            return real_card(title, sub, disclosure)
+
+        def tag(text):
+            texts.append(text)
+            return real_tag(text)
+
+        class Stop(Exception):
+            pass
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = write_spec(tmp, lambda s: s.update(reel_style="room_360"), views=True)
+            with mock.patch.object(build_kit, "card_layer", card), mock.patch.object(build_kit, "_tag_layer", tag), \
+                    mock.patch.object(music, "write_wav", side_effect=Stop), self.assertRaises(Stop):
+                build_kit.build(ROOT, spec, Path(tmp) / "kit", with_reel=True)   # stops once the text is laid out
+        self.assertGreaterEqual(len(texts), 10)
+        self.assertEqual([t for t in texts if "360" in t], [])
+
     def test_f4_unknown_reel_style_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             spec = write_spec(tmp, lambda s: s.update(reel_style="spin"))

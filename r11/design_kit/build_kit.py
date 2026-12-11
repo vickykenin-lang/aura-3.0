@@ -726,13 +726,12 @@ def build_reel(src, spec, out, drawing=None, views=None):
         holds = [INTRO_360 - 0] + [HOLD_360] * (len(shots) - 2) + [1.5]
         pan_end = starts[-1] + holds[-1]
         c0, c1 = spec["reel"]["cards"][0], spec["reel"]["cards"][-1]
-        label = spec["hero"]["eyebrow"].split("·")[-1].strip().title()
+        label = " ".join(w if w == "TV" else w.title() for w in spec["hero"]["eyebrow"].split("·")[-1].split())
         cards = [(0.3, INTRO_360 - 0.1, card_layer(c0["title"], c0["sub"], disc))]
         for i, (side, _) in enumerate(shots[1:-1], 1):
             title = side[:1].upper() + side[1:]
-            cards.append((starts[i] + 0.25, starts[i] + HOLD_360 - 0.1, card_layer(title, f"{label} · 360° view", disc)))
+            cards.append((starts[i] + 0.25, starts[i] + HOLD_360 - 0.1, card_layer(title, label, disc)))
         cards.append((starts[-1] + 0.1, pan_end, card_layer(c1["title"], c1["sub"], disc)))
-        tags = [_tag_layer(f"360° VIEW  ·  {d}°") for d in (0, 90, 180, 270, 360)]
 
         def shot_at(i, u):
             return _shot(shots[i][1], _drift(shots[i][1], u))
@@ -793,9 +792,6 @@ def build_reel(src, spec, out, drawing=None, views=None):
             ta = min(1.0, t / 0.3, max(0.0, (3.2 - t) / 0.3)) if t >= 2.0 else min(1.0, t / 0.3, max(0.0, (2.0 - t) / 0.2))
             if ta > 0:
                 frame = Image.alpha_composite(frame, _fade(tag, ta))
-        if style == "room_360" and t < pan_end - fade:
-            k = max(j for j in range(len(shots)) if starts[j] - WHIP_360 / 2 <= t)
-            frame = Image.alpha_composite(frame, _fade(tags[k], min(1.0, t / 0.3)))
         for a0, b0, layer in cards:
             alpha = min(1.0, max(0.0, (t - a0) / 0.3), max(0.0, (b0 - t) / 0.3))
             if alpha > 0:
