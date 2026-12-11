@@ -547,15 +547,50 @@
         }
       ],
       "views": null
+    },
+    "auto-20261213": {
+      "created_at": "2026-12-11T01:53:36Z",
+      "kit": "auto-20261213",
+      "room": "TV unit wall in a living room",
+      "style": "Indian contemporary",
+      "dna": {
+        "room": "TV unit wall in a living room",
+        "label": "TV wall",
+        "style": "Indian contemporary",
+        "palette": "terracotta, indigo and ivory",
+        "hero": "a ribbed glass partition",
+        "ceiling": "a soft curved-edge false ceiling with a glowing perimeter",
+        "light": "evening ambience with warm lamps and accent lights on",
+        "camera": "eye-level one-point perspective facing the feature wall"
+      },
+      "title": "Elegant",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ],
+      "views": "failed",
+      "views_issues": [
+        "the sofa side: VIEW_PALETTE_CHANGED:54",
+        "the sofa side: VIEW_PALETTE_CHANGED:71"
+      ]
     }
   },
   "events": [
-    {
-      "at": "2026-11-28T21:50:48Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
     {
       "at": "2026-11-28T21:55:32Z",
       "day": "2026-11-29",
@@ -907,12 +942,19 @@
       "day": "2026-12-12",
       "result": "created",
       "kit": "auto-20261212"
+    },
+    {
+      "at": "2026-12-11T01:53:36Z",
+      "day": "2026-12-13",
+      "result": "created",
+      "kit": "auto-20261213"
     }
   ],
   "views_tried": [
     "auto-20261207",
     "auto-20261209",
-    "auto-20261211"
+    "auto-20261211",
+    "auto-20261213"
   ],
   "views_later": {
     "at": "2026-12-06T23:51:42Z",
