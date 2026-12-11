@@ -77,8 +77,7 @@ DEFAULT_SIDES = ("the opposite wall of the room", "the window side of the room",
 PROMPT = ("Award-winning interior design portfolio photograph of {side}, in a premium {style} {room} {place}, designed "
           "and styled by a luxury interior design studio. Style: {style_text}. The room's finishes, the same on every "
           "side: {finishes}. This home uses {materials}. {ceiling}layered textures, curated decor. Eye-level wide-angle "
-          "architectural "
-          "photography, vertical composition, realistic natural light, realistic proportions and materials, high "
+          "architectural photography, vertical composition, {light}, realistic proportions and materials, high "
           "detail, sharp focus. No people. Absolutely no text, letters, logos or watermarks.")
 def _small(img: Image.Image) -> np.ndarray:
     return np.asarray(img.convert("RGB").resize((64, 80), Image.BILINEAR), dtype=float)
@@ -187,13 +186,21 @@ def describe_finishes(studio, render: Image.Image, parse_json, jpeg) -> str:
 
 
 def side_prompts(room: str, label: str | None, style: str, style_text: str, tiles: list, finishes: str,
-                 setting: str | None = None) -> list[str]:
+                 setting: str | None = None, dna: dict | None = None) -> list[str]:
+    """dna (v2): the render's palette and light, so the sides match it. The v2 style recipes carry no
+    palette, and the sides of an evening render drawn in "natural light" failed the palette check on
+    auto-20261213 (54 and 71)."""
+    light = "realistic natural light"
+    if dna:
+        style_text = f"{style_text}. Colour palette: {dna['palette']}"
+        light = f"lighting: {dna['light']}, realistic light"
     materials = ", ".join(f"{t['name'].lower()} ({t['use'].lower()})" if t.get("use") else t["name"].lower() for t in tiles[:4])
     place = setting or "in a modern Delhi NCR apartment"
     # the render's own ceiling is in the finishes (v2 ceilings vary); the stock line only when it is not
     ceiling = "" if setting or "ceiling " in finishes else "Designer false ceiling with cove lighting, "
     return [PROMPT.format(side=side, style=style, room=room, place=place, style_text=style_text, finishes=finishes,
-                          materials=materials or "natural materials", ceiling=ceiling) for side in sides_for(label)]
+                          materials=materials or "natural materials", ceiling=ceiling, light=light)
+            for side in sides_for(label)]
 
 
 def make_view(studio, render: Image.Image, prompt: str) -> Image.Image:
@@ -251,7 +258,7 @@ def main(argv=None):
         render = Image.open(p).convert("RGB")
         finishes = describe_finishes(studio, render, ca.parse_json, ca.jpeg)
         prompts = side_prompts(room, label, style, ca.STYLE_GUIDE[style], spec["materials"]["tiles"],
-                               finishes, ca.ROOM_SETTING.get(label))[:a.sides]
+                               finishes, ca.ROOM_SETTING.get(label), log[stem].get("dna"))[:a.sides]
         entry = {"room": room, "style": style, "prompts": prompts, "views": {}}
         strip = Image.new("RGB", (render.width * 4 + 72, render.height), "white")
         strip.paste(render, (0, 0))

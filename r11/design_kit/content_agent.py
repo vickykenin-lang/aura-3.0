@@ -851,7 +851,7 @@ def line_drawing(root: Path, studio, img: Image.Image, kit: str, room: str) -> d
 
 
 def room_views(root: Path, studio, img: Image.Image, kit: str, room: str, label: str, style: str,
-               tiles: list, notes: list | None = None) -> list[dict] | None:
+               tiles: list, notes: list | None = None, dna: dict | None = None) -> list[dict] | None:
     """The other three sides of the room for the 360 reel (views.py), saved next to the render; None when
     a side does not pass its checks. Quota or model errors propagate (AgentError): try again later."""
     import views as vw
@@ -864,7 +864,7 @@ def room_views(root: Path, studio, img: Image.Image, kit: str, room: str, label:
         if notes is not None:
             notes.append({"side": "-", "issues": ["FINISHES_UNREADABLE"]})
         return None
-    prompts = vw.side_prompts(room, label, style, STYLE_GUIDE[style], tiles, finishes, ROOM_SETTING.get(label))
+    prompts = vw.side_prompts(room, label, style, STYLE_GUIDE[style], tiles, finishes, ROOM_SETTING.get(label), dna)
 
     def strict(view):
         res = qa_image(studio, view, room)
@@ -923,7 +923,7 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
         views, views_status, notes = None, None, []
         if reel_style == "room_360":
             try:
-                views = room_views(root, studio, img, kit, room, label, style, tiles, notes)
+                views = room_views(root, studio, img, kit, room, label, style, tiles, notes, dna)
                 views_status = "made" if views else "failed"
             except AgentError:    # quota or model trouble: classic reel now, views may follow (backfill_views)
                 views_status = "quota"
@@ -991,7 +991,8 @@ def backfill_views(root: Path, studio, now: datetime, log: dict) -> str | None:
         label = next((lb for r, lb in ROOMS if r == info["room"]), None)
         img = Image.open(src).convert("RGB")
         notes = []
-        views = room_views(root, studio, img, kit, info["room"], label, info["style"], spec["materials"]["tiles"], notes)
+        views = room_views(root, studio, img, kit, info["room"], label, info["style"], spec["materials"]["tiles"], notes,
+                           info.get("dna"))
         tried.append(kit)
         if not views:
             info["views"] = "failed"

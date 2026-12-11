@@ -364,6 +364,10 @@ class ContentAgentTests(unittest.TestCase):
                          [s.split(":")[0].removeprefix("the ") for s in vw.sides_for(label)])
         self.assertEqual(st.calls.count("view"), 3)
         self.assertTrue(all("light oak wide planks" in p and ca.STYLE_GUIDE[style] in p for p in st.view_prompts))
+        # v2: the sides follow the render's palette and light (auto-20261213: evening render, sides drawn in
+        # "natural light" failed the palette check)
+        self.assertTrue(all(f"Colour palette: {made['palette']}" in p and f"lighting: {made['light']}" in p
+                            and "natural light" not in p for p in st.view_prompts))
         self.assertEqual(json.loads((self.root / ca.LOG).read_text())["concepts"][kit]["views"], "made")
         out = Path(self.tmp.name) / "kit"
         build_kit.build(self.root, spec_path, out, with_reel=False)      # the sides load (hashes match)
@@ -427,6 +431,9 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual(json.loads((self.root / ca.LOG).read_text())["concepts"][kit]["views"], "made")
         self.assertNotIn("views_issues", json.loads((self.root / ca.LOG).read_text())["concepts"][kit])
         self.assertEqual(st2.calls.count("view"), 3)
+        dna = json.loads((self.root / ca.LOG).read_text())["concepts"][kit]["dna"]   # backfill reads the logged DNA
+        self.assertTrue(all(f"Colour palette: {dna['palette']}" in p and f"lighting: {dna['light']}" in p
+                            for p in st2.view_prompts))
         log = json.loads((self.root / ca.LOG).read_text())
         self.assertIn({"at": "2026-11-24T21:30:00Z", "result": "views_added", "kit": kit}, log["events"])
         build_kit.build(self.root, spec_path, Path(self.tmp.name) / "kit", with_reel=False)
@@ -459,6 +466,16 @@ class ContentAgentTests(unittest.TestCase):
             if label != "Balcony":
                 self.assertFalse(any(vw.outward(p) for p in vw.side_prompts(
                     "room", label, "Minimalist", ca.STYLE_GUIDE["Minimalist"], [], FINISHES["walls"])), label)
+        self.assertTrue(all("realistic natural light" in p and "Colour palette" not in p for p in balcony))  # v1
+        # every v2 side prompt keeps its no-text rule inside the Worker's 2000 characters, at the longest
+        # finishes describe_finishes can return (60 characters each) and the four longest materials
+        finishes = "; ".join(f"{k} " + "x" * 60 for k in vw.FINISHES)
+        tiles = [{"name": m, "use": max(ca.USES, key=len)} for m in sorted(ca.MATERIALS, key=len)[-4:]]
+        longest = max(len(p) for room, label in ca.ROOMS for style in ca.STYLES
+                      for pal in ca.PALETTES[style] for light in ca.LIGHTS
+                      for p in vw.side_prompts(room, label, style, ca.STYLE_GUIDE[style], tiles, finishes,
+                                               ca.ROOM_SETTING.get(label), {"palette": pal, "light": light}))
+        self.assertLessEqual(longest, ca.PROMPT_MAX)
 
     def test_c6l_rejected_topic_moves_to_another_room(self):
         now = datetime(2026, 11, 23, 10, 30, tzinfo=IST)
