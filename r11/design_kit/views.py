@@ -185,11 +185,18 @@ def describe_finishes(studio, render: Image.Image, parse_json, jpeg) -> str:
     return "; ".join(parts)
 
 
+# A feature label's room names the feature ("TV unit wall in a living room"); on the other sides that put
+# the feature on every wall: auto-20261213's 360 reel showed a TV on all four sides. The sides name the
+# room only.
+SIDE_ROOM = {"TV wall": "living room", "Wardrobe": "bedroom", "Pooja unit": "living area", "Bar unit": "living area"}
+
+
 def side_prompts(room: str, label: str | None, style: str, style_text: str, tiles: list, finishes: str,
                  setting: str | None = None, dna: dict | None = None) -> list[str]:
     """dna (v2): the render's palette and light, so the sides match it. The v2 style recipes carry no
     palette, and the sides of an evening render drawn in "natural light" failed the palette check on
     auto-20261213 (54 and 71)."""
+    room = SIDE_ROOM.get(label or "", room)
     light = "realistic natural light"
     if dna:
         style_text = f"{style_text}. Colour palette: {dna['palette']}"

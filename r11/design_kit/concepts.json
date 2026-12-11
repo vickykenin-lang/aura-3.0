@@ -583,7 +583,10 @@
           }
         }
       ],
-      "views": "made"
+      "views": "failed",
+      "views_issues": [
+        "designer review: the sides showed a TV on every wall and a wood floor"
+      ]
     }
   },
   "events": [
@@ -948,8 +951,7 @@
   "views_tried": [
     "auto-20261207",
     "auto-20261209",
-    "auto-20261211",
-    "auto-20261213"
+    "auto-20261211"
   ],
   "views_later": {
     "at": "2026-12-06T23:51:42Z",

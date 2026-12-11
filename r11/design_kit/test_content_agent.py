@@ -467,6 +467,15 @@ class ContentAgentTests(unittest.TestCase):
                 self.assertFalse(any(vw.outward(p) for p in vw.side_prompts(
                     "room", label, "Minimalist", ca.STYLE_GUIDE["Minimalist"], [], FINISHES["walls"])), label)
         self.assertTrue(all("realistic natural light" in p and "Colour palette" not in p for p in balcony))  # v1
+        # a feature room's sides do not repeat the feature (auto-20261213: a TV on all four sides)
+        feature = {"Wardrobe": "wardrobe", "Pooja unit": "pooja", "TV wall": "tv", "Bar unit": "bar unit"}
+        self.assertEqual(set(feature), set(vw.SIDE_ROOM))
+        for room, label in ca.ROOMS:
+            for p in vw.side_prompts(room, label, "Minimalist", ca.STYLE_GUIDE["Minimalist"], [], FINISHES["walls"]):
+                if label in feature:
+                    self.assertNotRegex(p.lower(), rf"\b{feature[label]}\b", label)
+                else:
+                    self.assertIn(f" {room} ", p, label)          # the other rooms keep their own name
         # every v2 side prompt keeps its no-text rule inside the Worker's 2000 characters, at the longest
         # finishes describe_finishes can return (60 characters each) and the four longest materials
         finishes = "; ".join(f"{k} " + "x" * 60 for k in vw.FINISHES)
