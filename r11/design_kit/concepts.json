@@ -584,15 +584,46 @@
         }
       ],
       "views": "made"
+    },
+    "auto-20261214": {
+      "created_at": "2026-12-12T01:53:50Z",
+      "kit": "auto-20261214",
+      "room": "guest bedroom",
+      "style": "Quiet luxury",
+      "dna": {
+        "room": "guest bedroom",
+        "label": "Guest room",
+        "style": "Quiet luxury",
+        "palette": "greige, chocolate and cream",
+        "hero": "a wall of floor-to-ceiling display shelves",
+        "ceiling": "a wooden slat ceiling with hidden linear lights",
+        "light": "bright morning daylight",
+        "camera": "two-point perspective from a corner showing two walls"
+      },
+      "title": "Pacific Retreat",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ],
+      "views": null
     }
   },
   "events": [
-    {
-      "at": "2026-11-28T23:50:57Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
     {
       "at": "2026-11-29T00:50:48Z",
       "day": "2026-11-29",
@@ -942,6 +973,12 @@
       "at": "2026-12-12T00:52:57Z",
       "result": "views_added",
       "kit": "auto-20261213"
+    },
+    {
+      "at": "2026-12-12T01:53:50Z",
+      "day": "2026-12-14",
+      "result": "created",
+      "kit": "auto-20261214"
     }
   ],
   "views_tried": [
