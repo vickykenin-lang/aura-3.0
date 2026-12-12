@@ -583,7 +583,10 @@
           }
         }
       ],
-      "views": "made"
+      "views": "failed",
+      "views_issues": [
+        "designer review 12 Dec: the sides have a dark wood floor and red rugs, the render a terracotta floor and an indigo-ivory rug"
+      ]
     },
     "auto-20261214": {
       "created_at": "2026-12-12T01:53:50Z",

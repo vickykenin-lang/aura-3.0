@@ -152,12 +152,15 @@ def vision_check(studio, render: Image.Image, view: Image.Image, room: str, pars
         "of the same room. Answer with JSON: same_design (true if image 2 clearly has the same interior style, "
         "colour palette, materials and finishes as image 1, so both could be one room), different_view (true if "
         "image 2 shows a different wall or side of the room, not the same view and not a mirrored copy), "
+        "same_floor (true if the floor in image 2 has the same material and colour as the floor in image 1), "
         "photorealistic (image 2 looks like a real photo), distorted_or_broken_objects (image 2 has melted, warped "
         "or impossible furniture or geometry), people_present, text_present (any letters, numbers or logos in "
-        'image 2). Reply with one JSON object only, like {"same_design": true, "different_view": true, '
+        'image 2). Reply with one JSON object only, like {"same_design": true, "different_view": true, "same_floor": true, '
         '"photorealistic": true, "distorted_or_broken_objects": false, "people_present": false, "text_present": false}.',
         [jpeg(render, 85, 768), jpeg(view, 85, 768)]))
-    want = {"same_design": True, "different_view": True, "photorealistic": True,
+    # same_floor: auto-20261213's sides passed every other check with a dark wood floor under a terracotta
+    # floor render (designer review, 12 Dec 2026)
+    want = {"same_design": True, "different_view": True, "same_floor": True, "photorealistic": True,
             "distorted_or_broken_objects": False, "people_present": False, "text_present": False}
     return [f"VISION_{k.upper()}" for k, good in want.items() if v.get(k) is not good]
 

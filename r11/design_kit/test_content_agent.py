@@ -53,6 +53,7 @@ class FakeStudio:
     def __init__(self, brief=None, qa=None, image_fail=0, design_fail=0):
         self.brief, self.qa, self.calls = brief or BRIEF, qa, []
         self.view_prompts, self.copy_views, self.view_error = [], False, None
+        self.other_floor = False
         self.design_fail = design_fail
         self.image_fail = image_fail
         src = Image.open(REPO_ROOT / "campaigns/r11/first-post.jpg").convert("RGB")
@@ -96,8 +97,9 @@ class FakeStudio:
         if "Describe the finishes" in prompt:
             return json.dumps(FINISHES)
         if "should show another side of the same room" in prompt:
-            return json.dumps({"same_design": True, "different_view": True, "photorealistic": True,
-                               "distorted_or_broken_objects": False, "people_present": False, "text_present": False})
+            return json.dumps({"same_design": True, "different_view": True, "same_floor": not self.other_floor,
+                               "photorealistic": True, "distorted_or_broken_objects": False, "people_present": False,
+                               "text_present": False})
         if "should be a line drawing" in prompt:
             return json.dumps({"clean_line_drawing": True, "same_room": True, "text_present": False})
         if "designer checklist" in prompt:
@@ -391,6 +393,19 @@ class ContentAgentTests(unittest.TestCase):
         st2 = FakeStudio()                                    # a failed kit is not tried again
         ca.run(self.root, st2, now, ca.render_check)
         self.assertEqual(st2.calls.count("view"), 0)
+
+    def test_c6q_side_with_another_floor_is_rejected(self):
+        # auto-20261213 (12 Dec): the sides passed every check with a wood floor under a terracotta render
+        now = datetime(2026, 11, 25, 3, 0, tzinfo=IST)
+        st = FakeStudio()
+        st.other_floor = True
+        ca.run(self.root, st, now, ca.render_check)
+        kit = "auto-20261125"
+        spec = json.loads((self.root / ca.SPECS / f"{kit}.json").read_text())
+        self.assertEqual(spec["reel_style"], "detail_tour")
+        self.assertNotIn("views", spec)
+        issues = json.loads((self.root / ca.LOG).read_text())["concepts"][kit]["views_issues"]
+        self.assertTrue(issues and all("VISION_SAME_FLOOR" in i for i in issues), issues)
 
     def test_c6o_sides_added_later_after_quota(self):
         now = datetime(2026, 11, 25, 3, 0, tzinfo=IST)
