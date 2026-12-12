@@ -2,7 +2,7 @@
   "schema_version": 1,
   "template": "auto_v1",
   "cover": "hero",
-  "reel_style": "detail_tour",
+  "reel_style": "room_360",
   "kit_id": "r11-kit-auto-20261213",
   "status": "AUTO_GENERATED",
   "publishing": false,
@@ -186,5 +186,25 @@
     }
   },
   "reel_caption": "Elegant ✨ Contemporary Indian TV wall\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #IndianContemporary #LivingRoomDesign #DelhiNCRHomes",
-  "caption": "Elegant ✨\n\nIs contemporary TV wall ke saath apne living room ko elegant banaayein. TV unit ke neeche cabinets rakhkar clutter-free space bana sakte hain.\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #IndianContemporary #LivingRoomDesign #DelhiNCRHomes"
+  "caption": "Elegant ✨\n\nIs contemporary TV wall ke saath apne living room ko elegant banaayein. TV unit ke neeche cabinets rakhkar clutter-free space bana sakte hain.\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #IndianContemporary #LivingRoomDesign #DelhiNCRHomes",
+  "views": [
+    {
+      "path": "campaigns/r11/concepts/auto-20261213-side1.jpg",
+      "sha256": "94b591e8b80064880db05c14c21c905704f87e8b77c1d30a2064beba50f17873",
+      "side": "sofa side",
+      "provenance": "AI-generated side of the same room for the 360 reel (FLUX.2 klein 4B)"
+    },
+    {
+      "path": "campaigns/r11/concepts/auto-20261213-side2.jpg",
+      "sha256": "7eaecc2cd032138be807ad3dd802c7584392270dbf5ea466bc241b0e3ac4022c",
+      "side": "window side",
+      "provenance": "AI-generated side of the same room for the 360 reel (FLUX.2 klein 4B)"
+    },
+    {
+      "path": "campaigns/r11/concepts/auto-20261213-side3.jpg",
+      "sha256": "a7c8206f60e3f74f2ef9db896441091d743950eed517ea6b49d5a5ad4ae0f5e9",
+      "side": "entrance side",
+      "provenance": "AI-generated side of the same room for the 360 reel (FLUX.2 klein 4B)"
+    }
+  ]
 }
