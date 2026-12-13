@@ -624,15 +624,50 @@
         }
       ],
       "views": null
+    },
+    "auto-20261215": {
+      "created_at": "2026-12-13T02:53:53Z",
+      "kit": "auto-20261215",
+      "room": "dining area",
+      "style": "Modern luxury",
+      "dna": {
+        "room": "dining area",
+        "label": "Dining",
+        "style": "Modern luxury",
+        "palette": "taupe, cream and bronze",
+        "hero": "a textured limewash wall with sculptural wall sconces",
+        "ceiling": "a tray false ceiling with a concealed cove light",
+        "light": "soft overcast daylight",
+        "camera": "slightly low camera angle looking towards the feature wall"
+      },
+      "title": "Dining Luxury",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ],
+      "views": "failed",
+      "views_issues": [
+        "the window side: VISION_SAME_FLOOR",
+        "the window side: VISION_SAME_DESIGN | VISION_SAME_FLOOR"
+      ]
     }
   },
   "events": [
-    {
-      "at": "2026-11-29T01:51:04Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Shows outdoor seating | Shows an outdoor floor such as deck tiles | Does NOT show an indoor fabric sofa | Does NOT show a chandelier | Does NOT show a large rug,DESIGN_RULES_FAILED:Shows outdoor seating | Shows an outdoor floor such as deck tiles | Does"
-    },
     {
       "at": "2026-11-29T02:51:11Z",
       "day": "2026-11-29",
@@ -982,13 +1017,20 @@
       "day": "2026-12-15",
       "result": "failed",
       "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Shows a large statement mirror | Clearly looks Modern luxury in style (polished marble with brushed brass inlays),DESIGN_RULES_FAILED:Shows a large statement mirror | Clearly looks Modern luxury in style (polished marble with brushed brass inlays),DESIG"
+    },
+    {
+      "at": "2026-12-13T02:53:53Z",
+      "day": "2026-12-15",
+      "result": "created",
+      "kit": "auto-20261215"
     }
   ],
   "views_tried": [
     "auto-20261207",
     "auto-20261209",
     "auto-20261211",
-    "auto-20261213"
+    "auto-20261213",
+    "auto-20261215"
   ],
   "views_later": {
     "at": "2026-12-11T23:52:22Z",
