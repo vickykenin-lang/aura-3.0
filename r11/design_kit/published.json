@@ -323,6 +323,15 @@
       "published_at": "2026-12-13T01:48:19Z",
       "caption_sha256": "845c9c1ebd9703dbe135f4a5d89498c7743997fe7038e39d0a57c2de2ed63ffa",
       "permalink": "https://www.instagram.com/reel/Dg3vBeWyQBK/"
+    },
+    "20261213-pm-carousel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261213",
+      "format": "carousel",
+      "media_id": "17957564241345035",
+      "published_at": "2026-12-13T13:48:24Z",
+      "caption_sha256": "221651ea08168c998a206244b853047957a0c85ef72baa6f8ec3fc8e92d238e6",
+      "permalink": "https://www.instagram.com/p/Dg5BdYhm0Dn/"
     }
   }
 }
