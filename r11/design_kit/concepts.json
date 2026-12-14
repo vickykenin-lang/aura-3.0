@@ -669,12 +669,6 @@
   },
   "events": [
     {
-      "at": "2026-11-29T02:51:11Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
       "at": "2026-11-29T03:19:27Z",
       "day": "2026-11-29",
       "result": "failed",
@@ -1023,6 +1017,12 @@
       "day": "2026-12-15",
       "result": "created",
       "kit": "auto-20261215"
+    },
+    {
+      "at": "2026-12-14T01:55:10Z",
+      "day": "2026-12-16",
+      "result": "failed",
+      "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Does NOT show bottles with readable labels,DESIGN_RULES_FAILED:Does NOT show bottles with readable labels,DESIGN_RULES_FAILED:Does NOT show bottles with readable labels"
     }
   ],
   "views_tried": [
