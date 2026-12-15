@@ -350,6 +350,15 @@
       "published_at": "2026-12-14T13:48:19Z",
       "caption_sha256": "261c00c8b037a3ba757e13bafbe81c661f4ba5c9d852b35f0174b8d6a0b19aa3",
       "permalink": "https://www.instagram.com/p/Dg7mP4OEdAV/"
+    },
+    "20261215-am-reel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261215",
+      "format": "reel",
+      "media_id": "18107412338405869",
+      "published_at": "2026-12-15T01:48:25Z",
+      "caption_sha256": "3b4046a3aeff2af699edac065610bfd9705523db7f070e6adcdc9d368e3ae7b2",
+      "permalink": "https://www.instagram.com/reel/Dg84tFmuDxE/"
     }
   }
 }
