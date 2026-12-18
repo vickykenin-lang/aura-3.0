@@ -413,6 +413,15 @@
       "published_at": "2026-12-18T01:48:23Z",
       "caption_sha256": "9075569e2bf495d93b2b71f9f182f179238d02dd39b7cec966c90642d8a3354c",
       "permalink": "https://www.instagram.com/reel/DhEnHkqgcY_/"
+    },
+    "20261218-pm-carousel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261218",
+      "format": "carousel",
+      "media_id": "18137759533801113",
+      "published_at": "2026-12-18T13:48:24Z",
+      "caption_sha256": "40d9bf246cfa97a50ee5d044ff7c582061e3934dbad7e473cf2bf6e5b9795489",
+      "permalink": "https://www.instagram.com/p/DhF5cBYnHaz/"
     }
   }
 }
