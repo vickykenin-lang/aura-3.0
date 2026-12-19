@@ -902,15 +902,50 @@
         }
       ],
       "views": null
+    },
+    "auto-20261221": {
+      "created_at": "2026-12-19T01:54:41Z",
+      "kit": "auto-20261221",
+      "room": "kids bedroom",
+      "style": "Minimalist",
+      "dna": {
+        "room": "kids bedroom",
+        "label": "Kids room",
+        "style": "Minimalist",
+        "palette": "off-white and light oak",
+        "hero": "a hand-painted botanical mural without any lettering",
+        "ceiling": "a plain ceiling with recessed spotlights and one sculptural pendant",
+        "light": "bright morning daylight",
+        "camera": "three-quarter view from beside the main furniture"
+      },
+      "title": "Pure Kids Room",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ],
+      "views": "failed",
+      "views_issues": [
+        "the study wall: VIEW_PALETTE_CHANGED:73",
+        "the study wall: VIEW_PALETTE_CHANGED:69"
+      ]
     }
   },
   "events": [
-    {
-      "at": "2026-11-29T08:50:51Z",
-      "day": "2026-11-29",
-      "result": "failed",
-      "error": "AgentError: STUDIO_502:ai_error:4006: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage."
-    },
     {
       "at": "2026-11-29T09:50:48Z",
       "day": "2026-11-29",
@@ -1260,6 +1295,12 @@
       "day": "2026-12-20",
       "result": "created",
       "kit": "auto-20261220"
+    },
+    {
+      "at": "2026-12-19T01:54:41Z",
+      "day": "2026-12-21",
+      "result": "created",
+      "kit": "auto-20261221"
     }
   ],
   "views_tried": [
@@ -1267,7 +1308,8 @@
     "auto-20261209",
     "auto-20261211",
     "auto-20261213",
-    "auto-20261215"
+    "auto-20261215",
+    "auto-20261221"
   ],
   "views_later": {
     "at": "2026-12-11T23:52:22Z",
