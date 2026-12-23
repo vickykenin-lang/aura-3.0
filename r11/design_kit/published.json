@@ -503,6 +503,15 @@
       "published_at": "2026-12-23T01:45:15Z",
       "caption_sha256": "f53ddb4471be1e18b796cf3c3d522106f5b28aff3bdf6e3806f428618a79b262",
       "permalink": "https://www.instagram.com/reel/DhRen7linCl/"
+    },
+    "20261223-pm-carousel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261223",
+      "format": "carousel",
+      "media_id": "18181566577457186",
+      "published_at": "2026-12-23T13:48:31Z",
+      "caption_sha256": "0b07b597eb8d2e21f0f46d459bf768cf1bc2ae3f4be796feb14bc464259bde13",
+      "permalink": "https://www.instagram.com/p/DhSxboElX7m/"
     }
   }
 }
