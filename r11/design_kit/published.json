@@ -494,6 +494,15 @@
       "published_at": "2026-12-22T13:48:38Z",
       "caption_sha256": "884f34b58c237c17587c2a8c74c2796e2dff22e6f43f2393ebe0e9b9f61c55c6",
       "permalink": "https://www.instagram.com/p/DhQMpswkQLu/"
+    },
+    "20261223-am-reel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261223",
+      "format": "reel",
+      "media_id": "18351140830254705",
+      "published_at": "2026-12-23T01:45:15Z",
+      "caption_sha256": "f53ddb4471be1e18b796cf3c3d522106f5b28aff3bdf6e3806f428618a79b262",
+      "permalink": "https://www.instagram.com/reel/DhRen7linCl/"
     }
   }
 }
