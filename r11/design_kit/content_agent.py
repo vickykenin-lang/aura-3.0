@@ -507,6 +507,23 @@ def hook_room_issues(hook: str, label: str) -> list[str]:
     return [f"hook names another room ({other[0]}); this reel is about the {label.lower()}"] if other else []
 
 
+def tidy_hook_tips(ht) -> dict:
+    """Accept the shapes the text model returns besides the asked one: tips as {"1": {...}, ...}, a tip as
+    {"tip": ..., "reason": ...} or the whole answer wrapped in another object."""
+    if not isinstance(ht, dict):
+        return {}
+    if "tips" not in ht and len(ht) == 1 and isinstance(next(iter(ht.values())), dict):
+        ht = next(iter(ht.values()))
+    tips = ht.get("tips")
+    if isinstance(tips, dict):
+        tips = list(tips.values())
+    if isinstance(tips, list):
+        tips = [{"text": t.get("text") or t.get("tip") or t.get("screen") or "",
+                 "say": t.get("say") or t.get("spoken") or t.get("voice") or ""} if isinstance(t, dict) else t
+                for t in tips]
+    return {**ht, "tips": tips}
+
+
 def check_hook_tips(ht: dict, label: str | None = None) -> list[str]:
     issues = []
     fields = [("hook", ht.get("hook"))]
@@ -575,7 +592,8 @@ def write_hook_tips(studio, label: str, style: str, problem: str, details: list[
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     best = None
     for attempt in range(3):
-        ht = parse_json(studio.text(messages, HOOK_SCHEMA, max_tokens=500))
+        raw = studio.text(messages, HOOK_SCHEMA, max_tokens=600)
+        ht = tidy_hook_tips(parse_json(raw))
         issues = check_hook_tips(ht, label)
         if not issues:
             best = ht
@@ -583,8 +601,8 @@ def write_hook_tips(studio, label: str, style: str, problem: str, details: list[
         messages = messages[:2] + [{"role": "assistant", "content": json.dumps(ht, ensure_ascii=False)},
                                    {"role": "user", "content": "Fix these problems and return the full JSON again: "
                                     + "; ".join(issues)}]
-    if best is None:
-        raise AgentError("HOOK_TIPS_INVALID:" + "; ".join(issues)[:200])
+    if best is None:   # the model's last answer goes into the log, to see what it did
+        raise AgentError("HOOK_TIPS_INVALID:" + "; ".join(issues)[:120] + " | " + re.sub(r"\s+", " ", str(raw))[:150])
 
     def rewrite(task: str, draft: dict):
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": (
@@ -592,7 +610,7 @@ def write_hook_tips(studio, label: str, style: str, problem: str, details: list[
             f"The three details shown are:\n{shown}\nKeep the same JSON shape and each tip about the same detail.\n"
             f"{rules}")}]
         try:
-            out = parse_json(studio.text(msgs, HOOK_SCHEMA, max_tokens=500))
+            out = tidy_hook_tips(parse_json(studio.text(msgs, HOOK_SCHEMA, max_tokens=600)))
         except AgentError:
             return None
         return None if check_hook_tips(out, label) else out

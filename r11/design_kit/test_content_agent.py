@@ -642,6 +642,10 @@ class ContentAgentTests(unittest.TestCase):
                dict(HOOK, tips=[dict(HOOK["tips"][0], say="Gold table lamp lagao, warm ambiance milti hai")] + HOOK["tips"][1:])]
         for b in bad:
             self.assertTrue(ca.check_hook_tips(b), b)
+        # other shapes the text model returns are accepted
+        odd = {"reel": {"hook": HOOK["hook"], "tips": {str(i): {"tip": t["text"], "reason": "", "spoken": t["say"]}
+                                                       for i, t in enumerate(HOOK["tips"], 1)}}}
+        self.assertEqual(ca.check_hook_tips(ca.tidy_hook_tips(odd)), [])
         # the designer edit is kept when it passes the checks, the draft when it does not
         st = FakeStudio()
         st.edited = ca.HOOK_EXAMPLE
