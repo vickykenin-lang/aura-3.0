@@ -472,7 +472,7 @@ HOOK_SCHEMA = {"type": "object", "properties": {
     "tips": {"type": "array", "items": {"type": "object", "properties": {
         "text": {"type": "string"}, "say": {"type": "string"}}, "required": ["text", "say"]}}},
     "required": ["hook", "tips"]}
-HOOK_LIMITS = {"hook": (10, 30), "text": (10, 34), "say": (15, 90)}
+HOOK_LIMITS = {"hook": (12, 40), "text": (10, 34), "say": (15, 90)}   # a 40-char hook is 2 lines at 72 px
 # no promises the studio cannot stand behind: luck, health, money and Vastu wait for the founder-approved
 # content bank (Phase 2)
 CLAIMS = re.compile(r"\b(guarantee\w*|pakka|sure.?shot|100|sasta|sasti|cheap\w*|budget|kharcha|paisa|paise|"
@@ -582,7 +582,7 @@ def write_hook_tips(studio, label: str, style: str, problem: str, details: list[
              "  text: 10-34 chars, shown on screen, an instruction of 3+ words ending in a verb (lagao, rakho, chuno, "
              "lo, banao).\n"
              "  say: 15-90 chars, the same tip as one spoken sentence plus the practical reason it helps.\n"
-             f"- hook: 10-30 chars, a question of 3+ words that names the room as '{ROOM_NAMES.get(label, (label.lower(),))[0]}' "
+             f"- hook: 12-40 chars (4 to 7 words), a question that names the room as '{ROOM_NAMES.get(label, (label.lower(),))[0]}' "
              "(no other room) and asks about the problem these three tips together solve, so a homeowner stops "
              "scrolling. It must fit the tips (not a problem they do not solve).\n"
              f"Example for a guest room with a fluted panel, a table lamp and a bed frame: "
@@ -1279,8 +1279,13 @@ def backfill_hook_tips(root: Path, studio, now: datetime, log: dict, reel_check=
             continue
         label = next((lb for r, lb in ROOMS if r == info["room"]), None) or info["room"]
         tried.append(kit)
-        ht = write_hook_tips(studio, label, info["style"], spec["problem_solution"]["problem"],
-                             spec["details"]["items"])
+        try:
+            ht = write_hook_tips(studio, label, info["style"], spec["problem_solution"]["problem"],
+                                 spec["details"]["items"])
+        except AgentError as e:
+            if "STUDIO_429" in str(e):   # the day's AI quota is used up: try this kit again in a later run
+                tried.remove(kit)
+            raise
         save(spec_path, apply_hook_tips(spec, ht, make_voice(root, kit, ht) if vo.VOICE_LIVE else None))
         problems = reel_check(root, spec_path) if reel_check else []
         if problems:
@@ -1328,7 +1333,10 @@ def run(root: Path, studio, now: datetime, render_check=None, max_new=1, reel_ch
         if kit:
             log["events"].append({"at": at, "result": "hook_tips_added", "kit": kit})
     except Exception as e:  # never blocks posting; the kit keeps its classic reel
-        log["events"].append({"at": at, "result": "hook_tips_failed", "error": f"{type(e).__name__}: {e}"[:300]})
+        if "STUDIO_429" in str(e):   # quota: tried again in a later run (one note, not an event per hour)
+            log["hook_tips_later"] = {"at": at, "error": str(e)[:200]}
+        else:
+            log["events"].append({"at": at, "result": "hook_tips_failed", "error": f"{type(e).__name__}: {e}"[:300]})
     log["hook_tips_tried"] = log.get("hook_tips_tried", [])[-30:]
     log["views_tried"] = log.get("views_tried", [])[-30:]
     log["events"] = log["events"][-60:]

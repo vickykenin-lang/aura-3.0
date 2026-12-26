@@ -748,6 +748,12 @@ class ContentAgentTests(unittest.TestCase):
         self.assertIsNone(ca.backfill_hook_tips(self.root, late, now, log))
         self.assertEqual(late.calls, [])
         (self.root / "r11/design_kit/published.json").unlink()
+        # the day's AI quota used up: the kit is tried again in a later run
+        busy = FakeStudio()
+        busy.text = lambda *a, **k: (_ for _ in ()).throw(ca.AgentError("STUDIO_429:daily_cap_reached"))
+        with self.assertRaisesRegex(ca.AgentError, "STUDIO_429"):
+            ca.backfill_hook_tips(self.root, busy, now, log)
+        self.assertNotIn(kit, log.get("hook_tips_tried", []))
         # a reel that does not read back keeps the classic reel, and the kit is not tried again
         self.assertIsNone(ca.backfill_hook_tips(self.root, FakeStudio(), now, log, lambda r, p: ["OCR_TEXT_MISSING"]))
         self.assertEqual(json.loads(spec_path.read_text()), classic)
