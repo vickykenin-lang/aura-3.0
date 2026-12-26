@@ -1280,12 +1280,6 @@
   },
   "events": [
     {
-      "at": "2026-12-07T09:00:15Z",
-      "day": "2026-12-09",
-      "result": "failed",
-      "error": "AgentError: STUDIO_502:ai_error:4006: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage."
-    },
-    {
       "at": "2026-12-07T09:51:35Z",
       "day": "2026-12-09",
       "result": "failed",
@@ -1632,6 +1626,11 @@
       "at": "2026-12-26T18:38:35Z",
       "result": "hook_tips_failed",
       "error": "AgentError: HOOK_TIPS_INVALID:tips must have exactly 3 items"
+    },
+    {
+      "at": "2026-12-26T19:02:30Z",
+      "result": "hook_tips_failed",
+      "error": "AgentError: HOOK_TIPS_INVALID:hook 'Folding bed kahan rakho guest room mein?' is 40 chars, must be 10-30 | {\"hook\":\"Folding bed kahan rakho guest room mein?\",\"tips\":[{\"text\":\"Bed ke peeche panel lagao\",\"say\":\"Bed ke peeche fluted panel lagao, storage ke liy"
     }
   ],
   "views_tried": [
@@ -1648,5 +1647,7 @@
     "at": "2026-12-11T23:52:22Z",
     "error": "STUDIO_EDIT_CAP_LOW:2 left"
   },
-  "hook_tips_tried": []
+  "hook_tips_tried": [
+    "auto-20261228"
+  ]
 }
