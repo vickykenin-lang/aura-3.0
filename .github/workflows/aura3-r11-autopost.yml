@@ -18,6 +18,10 @@ on:
         type: choice
         options: [dry-run, publish]
         default: dry-run
+      voice_sample:
+        description: 'also make a voiced sample of the next hook_tips reel (campaigns/r11/samples), nothing is posted'
+        type: boolean
+        default: false
   push:
     branches: ['main', 'r11/design-kit']
     paths:
@@ -112,6 +116,10 @@ jobs:
         # main only: the AI image quota is shared and tiny, a test branch must not spend it
         if: github.ref == 'refs/heads/main'
         continue-on-error: true   # a failed concept is logged; posting what is ready still goes ahead
+        env:   # Amazon Polly for the reel voiceover (voice.py; only used once VOICE_LIVE is switched on)
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
         run: python r11/design_kit/content_agent.py
       - name: Prepare kits (A5 build + A4 review)
         env:
@@ -136,3 +144,19 @@ jobs:
             done
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Voice sample (on request; the founder hears it before the voice goes live)
+        if: github.event_name == 'workflow_dispatch' && inputs.voice_sample
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+        run: |
+          python r11/design_kit/content_agent.py --voice-sample
+          git add -A campaigns/r11/samples
+          if ! git diff --cached --quiet; then
+            git commit -q -m "R11: voice sample reel"
+            for i in 1 2 3 4; do
+              git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break
+              sleep $((i * 5))
+            done
+          fi

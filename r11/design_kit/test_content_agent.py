@@ -30,6 +30,28 @@ BRIEF = {"title": "Calm Japandi living", "subtitle": "Oak, linen and soft light 
          "hashtags": ["JapandiInterior", "LivingRoomDesign", "bad tag!"]}
 
 
+HOOK = {"hook": "Living room chhota lagta hai?", "tips": [
+    {"text": "TV wall par oak slats lagao", "say": "TV wall par oak slats lagao, wall unchi aur warm lagti hai."},
+    {"text": "Ek bada jute rug bichhao", "say": "Ek bada jute rug bichhao, seating ek zone mein aa jaati hai."},
+    {"text": "Closed storage mein saman rakho", "say": "Closed storage mein saman rakho, room hamesha neat dikhega."}]}
+
+
+class FakePolly:
+    """Stand-in for boto3's Polly client: a tone of about 0.2 s per word, as MP3 at 24 kHz."""
+    def __init__(self, error=None):
+        self.error, self.calls = error, []
+
+    def synthesize_speech(self, **kw):
+        self.calls.append(kw)
+        if self.error:
+            raise RuntimeError(self.error)
+        import subprocess
+        secs = max(0.6, 0.2 * len(kw["Text"].split()))
+        mp3 = subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=frequency=220:duration={secs}",
+                              "-ar", "24000", "-ac", "1", "-f", "mp3", "-"], capture_output=True, check=True).stdout
+        return {"AudioStream": io.BytesIO(mp3)}
+
+
 def shuffled(img, k, n=4):
     """A stand-in for another side of the room: the render's tiles in another order (same palette,
     different layout)."""
@@ -63,6 +85,9 @@ class FakeStudio:
 
     def text(self, messages, schema=None, max_tokens=900):
         self.calls.append("text")
+        if schema is ca.HOOK_SCHEMA:
+            self.calls.append("hook")
+            return json.dumps(getattr(self, "hook", None) or HOOK)
         return json.dumps(self.brief)
 
     def image(self, prompt, width=1024, height=1280, reference=None):
@@ -582,6 +607,141 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual(report["2026-11-25"]["dna"], ca.dna_for(datetime(2026, 11, 25).date(), 0, [made, first]))
         self.assertTrue(all((out / e["image"]).exists() for e in report.values()))
         self.assertEqual((self.root / ca.SCHEDULE).read_text(), sched_before)   # nothing scheduled
+
+    # ---------- hook_tips reel (founder, 26 Dec 2026) ----------
+    def test_c10a_hook_tips_alternate_with_360_from_28_dec(self):
+        from datetime import date
+        before = [ca.formats_for(date(2026, 12, 20) + timedelta(days=k))[1] for k in range(8)]
+        self.assertNotIn("hook_tips", before)
+        days = [date(2026, 12, 28) + timedelta(days=k) for k in range(14)]
+        reels = [ca.formats_for(d)[1] for d in days]
+        self.assertEqual(set(reels), {"hook_tips", "room_360"})
+        self.assertTrue(all((a == "hook_tips") != (b == "hook_tips") for a, b in zip(reels, reels[1:])))
+        self.assertEqual(ca.formats_for(date(2026, 12, 28))[1], "hook_tips")
+
+    def test_c10b_hook_tips_rules(self):
+        self.assertEqual(ca.check_hook_tips(HOOK), [])
+        bad = [dict(HOOK, hook="Sirf 2 lakh mein naya ghar?"), dict(HOOK, hook="Vastu ke hisaab se ghar?"),
+               dict(HOOK, hook="Ghar mein luck chahiye?"), dict(HOOK, hook="Naya ghar 😍?"),
+               dict(HOOK, hook="Living room chhota lagta hai, kya karein, kaise karein?"),
+               dict(HOOK, tips=HOOK["tips"][:2]), dict(HOOK, tips=[HOOK["tips"][0]] * 3),
+               dict(HOOK, tips=[dict(HOOK["tips"][0], say="Ye sabse sasta tareeka hai, pakka chalega.")] + HOOK["tips"][1:]),
+               dict(HOOK, tips=[dict(HOOK["tips"][0], text="घर में पैनल लगाओ")] + HOOK["tips"][1:])]
+        for b in bad:
+            self.assertTrue(ca.check_hook_tips(b), b)
+
+    def hook_day(self, studio=None, check=True):
+        """A concept for 30 Dec 2026 (a hook_tips day, both slots free), built like the live agent does."""
+        now = datetime(2026, 12, 29, 3, 0, tzinfo=IST)
+        ca.save(self.root / ca.SCHEDULE, {"items": [
+            {"id": "20261229-am-reel", "kit": "auto-20261229", "format": "reel", "at": "2026-12-29T07:00:00+05:30"},
+            {"id": "20261229-pm-carousel", "kit": "auto-20261229", "format": "carousel", "at": "2026-12-29T19:00:00+05:30"}]})
+        st = studio or FakeStudio()
+        out = ca.run(self.root, st, now, ca.render_check, reel_check=ca.reel_check if check else None)
+        return st, out, self.root / ca.SPECS / "auto-20261230.json"
+
+    def test_c10c_hook_tips_concept_builds_reads_back_and_passes_review(self):
+        secs = build_kit.SECS
+        build_kit.SECS = 4.0          # short reel keeps the test fast; the shots keep their proportions
+        try:
+            st, out, spec_path = self.hook_day()
+            self.assertEqual(out["created"], ["auto-20261230"])
+            spec = json.loads(spec_path.read_text(encoding="utf-8"))
+            self.assertEqual(spec["reel_style"], "hook_tips")
+            self.assertEqual(spec["hook_tips"], HOOK)
+            self.assertNotIn("voice", spec)                       # VOICE_LIVE is off until the founder approves
+            cap = spec["reel_caption"]
+            for line in [HOOK["hook"]] + [t["say"] for t in HOOK["tips"]] + ["+91 82879 00789", "Bio link",
+                                                                               "Design concept for inspiration."]:
+                self.assertIn(line, cap)
+            self.assertEqual(json.loads((self.root / ca.LOG).read_text())["concepts"]["auto-20261230"]["hook_tips"], "made")
+            out_dir = Path(self.tmp.name) / "kit"
+            build_kit.build(self.root, spec_path, out_dir, with_reel=True)
+            r = review_kit.review(out_dir, spec_path)
+            self.assertEqual(r["deterministic_issues"], [], r["ocr"])
+            self.assertEqual(len([k for k in r["ocr"] if k.startswith("reel@")]), 4)
+            reel = next(o for o in json.loads((out_dir / "kit.json").read_text())["outputs"] if o["kind"] == "reel")
+            self.assertLess(reel["ocr_frames"][0]["t"], 1.0)
+            # the hook is on screen from the very first frame
+            import subprocess
+            frame = Path(self.tmp.name) / "first.png"
+            subprocess.run(["ffmpeg", "-v", "error", "-i", str(out_dir / "reel.mp4"), "-frames:v", "1", str(frame)],
+                           check=True)
+            self.assertTrue(review_kit.found(HOOK["hook"], review_kit.reel_band_text(frame, "hook")))
+        finally:
+            build_kit.SECS = secs
+
+    def test_c10d_bad_hook_text_falls_back_to_classic_reel(self):
+        st = FakeStudio()
+        st.hook = dict(HOOK, hook="Sirf 2 lakh mein naya ghar?")
+        st, out, spec_path = self.hook_day(st, check=False)
+        self.assertEqual(out["created"], ["auto-20261230"])
+        self.assertEqual(st.calls.count("hook"), 3)
+        spec = json.loads(spec_path.read_text())
+        self.assertEqual(spec["reel_style"], "detail_tour")
+        self.assertNotIn("hook_tips", spec)
+        self.assertIn("HOOK_TIPS_INVALID", json.loads((self.root / ca.LOG).read_text())["concepts"]["auto-20261230"]["hook_tips"])
+        # a reel OCR cannot read back: the classic reel, the posts are never blocked
+        with mock.patch.object(ca, "reel_check", lambda root, p: ["OCR_TEXT_MISSING:reel@1.0:x"]):
+            st2 = FakeStudio()
+            (self.root / ca.SCHEDULE).unlink()
+            shutil.rmtree(self.root / ca.SPECS)
+            (self.root / ca.LOG).unlink()
+            st2, out, spec_path = self.hook_day(st2)
+        self.assertEqual(json.loads(spec_path.read_text())["reel_style"], "detail_tour")
+
+    def test_c10e_existing_kit_gets_hook_tips_before_its_reel(self):
+        st, out, spec_path = self.hook_day(check=False)
+        kit = "auto-20261230"
+        classic = json.loads(spec_path.read_text())
+        classic["reel_style"] = "detail_tour"
+        for k in ("hook_tips", "voice"):
+            classic.pop(k, None)
+        ca.save(spec_path, classic)
+        log = json.loads((self.root / ca.LOG).read_text())
+        now = datetime(2026, 12, 29, 9, 0, tzinfo=IST)
+        # too close to its 07:00 reel, or already posted: left alone
+        late = FakeStudio()
+        self.assertIsNone(ca.backfill_hook_tips(self.root, late, datetime(2026, 12, 30, 6, 55, tzinfo=IST), log))
+        ca.save(self.root / "r11/design_kit/published.json", {"items": {"20261230-am-reel": {"status": "PUBLISHED"}}})
+        self.assertIsNone(ca.backfill_hook_tips(self.root, late, now, log))
+        self.assertEqual(late.calls, [])
+        (self.root / "r11/design_kit/published.json").unlink()
+        # a reel that does not read back keeps the classic reel, and the kit is not tried again
+        self.assertIsNone(ca.backfill_hook_tips(self.root, FakeStudio(), now, log, lambda r, p: ["OCR_TEXT_MISSING"]))
+        self.assertEqual(json.loads(spec_path.read_text()), classic)
+        self.assertIn(kit, log["hook_tips_tried"])
+        log["hook_tips_tried"] = []
+        st2 = FakeStudio()
+        self.assertEqual(ca.backfill_hook_tips(self.root, st2, now, log, lambda r, p: []), kit)
+        spec = json.loads(spec_path.read_text())
+        self.assertEqual((spec["reel_style"], spec["hook_tips"]), ("hook_tips", HOOK))
+        self.assertIn(HOOK["hook"], spec["reel_caption"])
+        self.assertEqual(spec["caption"], classic["caption"])        # the carousel is untouched
+        self.assertEqual(st2.calls.count("hook"), 1)
+        self.assertEqual(log["concepts"][kit]["hook_tips"], "made")
+
+    def test_c10f_voice_sample_and_timing(self):
+        import voice as vo
+        st, out, spec_path = self.hook_day(check=False)
+        polly = FakePolly()
+        res = ca.voice_sample(self.root, datetime(2026, 12, 29, 9, 0, tzinfo=IST), polly)
+        self.assertEqual(res["kit"], "auto-20261230")
+        self.assertEqual([c["VoiceId"] for c in polly.calls], ["Arjun"] * 5)
+        self.assertEqual({(c["Engine"], c["LanguageCode"]) for c in polly.calls}, {("generative", "hi-IN")})
+        self.assertEqual(res["lines"][0], f"{HOOK['hook']} {vo.PROMISE_SAY}")
+        self.assertEqual(res["lines"][4], vo.CTA_SAY)
+        sample = json.loads((self.root / "campaigns/r11/samples/auto-20261230/spec.json").read_text())
+        starts, total = build_kit.hook_timeline(sample)
+        said = [ln["seconds"] for ln in sample["voice"]["lines"]]
+        self.assertTrue(all(starts[i + 1] - starts[i] >= said[i] + 0.25 for i in range(4)), (starts, said))
+        self.assertGreaterEqual(total - starts[4], said[4])
+        self.assertAlmostEqual(res["seconds"], total, places=2)
+        self.assertTrue((self.root / res["sample"]).stat().st_size > 100_000)
+        self.assertNotIn("voice", json.loads(spec_path.read_text()))   # the kit itself is unchanged
+        # a key Polly does not accept: an error, nothing half-made in the kit
+        with self.assertRaisesRegex(vo.VoiceError, "VOICE_UNAVAILABLE"):
+            ca.voice_sample(self.root, datetime(2026, 12, 29, 9, 0, tzinfo=IST), FakePolly("UnrecognizedClientException"))
 
     def test_c8_topic_rotation_has_no_repeat_within_14_days(self):
         start = datetime(2026, 11, 23).date()

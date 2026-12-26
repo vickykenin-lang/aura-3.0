@@ -42,6 +42,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import voice as vo   # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 STUDIO = "https://designinfra-content-studio.vickykenin.workers.dev"
 AUDIENCE = "designinfra-content-studio"
@@ -212,6 +215,9 @@ COLOURS = {"Ivory": (238, 230, 214), "Cream": (226, 212, 186), "Beige": (205, 18
 BANNED = re.compile(r"(₹|\brs\.?\s*\d|\blakh|\bcrore|guarantee|discount|\boffer\b|https?:|www\.|@|\d{6,}|%)", re.I)
 BRAND = {"name": "DESIGN INFRA", "handle": "@designinfra.interiors",
          "whatsapp_display": "+91 82879 00789", "disclosure": "Design concept"}   # founder: no "AI-generated" tag
+
+
+CTA_LINE = f"Apne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: {BRAND['whatsapp_display']}"
 
 
 class AgentError(Exception):
@@ -458,6 +464,97 @@ def write_brief(studio, room, label, style, dna=None) -> dict:
                                    {"role": "user", "content": "Fix these problems and return the full JSON again: "
                                     + "; ".join(issues)}]
     raise AgentError("BRIEF_INVALID:" + "; ".join(issues)[:200])
+
+
+# ---------------- hook + tips (hook_tips reel, founder 26 Dec 2026) ----------------
+HOOK_SCHEMA = {"type": "object", "properties": {
+    "hook": {"type": "string"},
+    "tips": {"type": "array", "items": {"type": "object", "properties": {
+        "text": {"type": "string"}, "say": {"type": "string"}}, "required": ["text", "say"]}}},
+    "required": ["hook", "tips"]}
+HOOK_LIMITS = {"hook": (10, 30), "text": (10, 34), "say": (15, 90)}
+# no promises the studio cannot stand behind: luck, health, money and Vastu wait for the founder-approved
+# content bank (Phase 2)
+CLAIMS = re.compile(r"\b(guarantee\w*|pakka|sure.?shot|100|sasta|sasti|cheap\w*|budget|kharcha|paisa|paise|"
+                    r"lucky|luck|vastu|health\w*|bimari|cure|best in|number one|no\.? ?1)\b", re.I)
+PLAIN = re.compile(r"^[A-Za-z0-9 ,.'?!-]+$")   # drawn in Inter on the reel: Latin letters, no emoji
+
+
+def check_hook_tips(ht: dict) -> list[str]:
+    issues = []
+    fields = [("hook", ht.get("hook"))]
+    tips = ht.get("tips")
+    if not isinstance(tips, list) or len(tips) != 3:
+        return issues + ["tips must have exactly 3 items"]
+    for i, t in enumerate(tips, 1):
+        if not isinstance(t, dict):
+            return issues + [f"tip {i} must be an object with text and say"]
+        fields += [("text", t.get("text")), ("say", t.get("say"))]
+    for key, v in fields:
+        v = str(v or "").strip()
+        lo, hi = HOOK_LIMITS[key]
+        if not lo <= len(v) <= hi:
+            issues.append(f"{key} '{v[:40]}' is {len(v)} chars, must be {lo}-{hi}")
+        if not PLAIN.match(v or "x"):
+            issues.append(f"{key} '{v[:40]}' may use only Latin letters, digits and , . ' ? ! -")
+        if BANNED.search(v) or CLAIMS.search(v):
+            issues.append(f"{key} '{v[:40]}' mentions a price, budget, offer, number, promise, luck, health or Vastu")
+    texts = [str(t.get("text", "")).strip().lower() for t in tips]
+    if len(set(texts)) != 3:
+        issues.append("the 3 tips must be different")
+    return issues
+
+
+def write_hook_tips(studio, label: str, style: str, problem: str, details: list[dict]) -> dict:
+    """Hook + three practical tips for the reel, tip i about detail i (the crop shown under it)."""
+    system = ("You write short Instagram reel text for Design Infra, a residential interior design studio in Delhi NCR. "
+              "Audience: Indian homeowners of 2BHK/3BHK apartments. Write Hinglish in Roman script (Hindi words in "
+              "English letters, the way people text in Delhi). Practical, friendly, no exaggeration. Never mention "
+              "prices, budgets, discounts, offers, guarantees, timelines, phone numbers, links, brands, competitors, "
+              "luck, health or Vastu. No emoji, no hashtags. Return JSON only.")
+    shown = "\n".join(f"  {i}. {d['title']}: {d['text']}" for i, d in enumerate(details[:3], 1))
+    user = (f"The reel shows a {style} {label.lower()} design concept. A common problem in this room: {problem}\n"
+            f"Shot by shot it then shows these three details of the design:\n{shown}\n"
+            "Fields (character limits are hard limits):\n"
+            f"- hook: 10-30 chars, Hinglish, a question about a pain point of the {label.lower()} that makes a "
+            "homeowner stop scrolling, e.g. 'Guest room chhota lagta hai?' or 'Bedroom mein storage kam hai?'\n"
+            "- tips: exactly 3, in the order of the details, tip i about detail i, each something a homeowner can "
+            "copy. text: 10-34 chars, Hinglish instruction shown on screen, e.g. 'Bed ke peeche fluted panel lagao'. "
+            "say: 15-90 chars, Hinglish, the same tip as one spoken sentence with the reason it helps, e.g. "
+            "'Bed ke peeche fluted panel lagao, wall unchi aur rich lagti hai.'")
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    for attempt in range(3):
+        ht = parse_json(studio.text(messages, HOOK_SCHEMA, max_tokens=500))
+        issues = check_hook_tips(ht)
+        if not issues:
+            return {"hook": ht["hook"].strip(),
+                    "tips": [{"text": t["text"].strip(), "say": t["say"].strip()} for t in ht["tips"]]}
+        messages = messages[:2] + [{"role": "assistant", "content": json.dumps(ht, ensure_ascii=False)},
+                                   {"role": "user", "content": "Fix these problems and return the full JSON again: "
+                                    + "; ".join(issues)}]
+    raise AgentError("HOOK_TIPS_INVALID:" + "; ".join(issues)[:200])
+
+
+def tags_line(caption: str) -> str:
+    return next((ln for ln in reversed(caption.splitlines()) if ln.startswith("#")), "#DesignInfra #DelhiNCRInteriors")
+
+
+def hook_caption(ht: dict, tags: str) -> str:
+    """Reel caption of a hook_tips reel: the hook and the three tips (so it differs every day), a save/share
+    nudge and a question for the comments, then the code-written CTA, disclosure and hashtags."""
+    tips = "\n".join(f"{i}. {t['say']}" for i, t in enumerate(ht["tips"], 1))
+    return (f"{ht['hook']} 👇\n\n{tips}\n\nSave karo, kaam aayega. Ghar banane wale dost ko bhejo.\n"
+            f"Aapke ghar mein sabse badi problem kya hai? Comment mein likho 👇\n\n{CTA_LINE}\n\n"
+            f"{BRAND['disclosure']} for inspiration.\n\n{tags}")
+
+
+def apply_hook_tips(spec: dict, ht: dict, voice: dict | None = None) -> dict:
+    spec = {**spec, "reel_style": "hook_tips", "hook_tips": ht,
+            "reel_caption": hook_caption(ht, tags_line(spec["reel_caption"]))}
+    spec.pop("voice", None)
+    if voice:
+        spec["voice"] = voice
+    return spec
 
 
 # ---------------- image QA ----------------
@@ -771,7 +868,7 @@ def captions(brief: dict) -> tuple[str, str]:
         if 3 <= len(t) <= 30 and t not in tags:
             tags.append(t)
     tags = " ".join("#" + t for t in tags[:7])
-    cta = f"Apne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: {BRAND['whatsapp_display']}"
+    cta = CTA_LINE
     disclosure = BRAND["disclosure"] + " for inspiration."
     carousel = (f"{brief['title']} ✨\n\n{brief['caption_body']}\n\nSwipe karein: problem → solution, 3 details to copy "
                 f"aur material palette 👉\n\n{cta}\n\n{disclosure}\n\n{tags}")
@@ -785,11 +882,19 @@ REEL_ORDER = ("sketch_reveal", "detail_tour", "pan")
 DRAWING_FORMATS = False
 
 
+# From this day on the reels between the 360 days are hook_tips reels (founder, 26 Dec 2026: hook in the first
+# second, quick cuts, 3 practical tips, WhatsApp early). Old and new formats alternate day by day, so two weeks
+# of views, saves and shares can show which one works.
+HOOK_TIPS_FROM = date(2026, 12, 28)
+
+
 def formats_for(day: date) -> tuple[str, str]:
     """Rotate the look of the posts: cover (render+drawing split or classic hero) and reel style. Every
-    other day the reel is the 360 view of the room (founder, 6 Dec 2026), in between detail tour or pan."""
+    other day the reel is the 360 view of the room (founder, 6 Dec 2026), in between the hook_tips reel
+    (before HOOK_TIPS_FROM: detail tour or pan)."""
     n = (day - date(2026, 1, 1)).days
-    reel = "room_360" if n % 2 == 0 else ("detail_tour", "pan")[(n // 2) % 2]
+    reel = "room_360" if n % 2 == 0 else ("hook_tips" if day >= HOOK_TIPS_FROM
+                                         else ("detail_tour", "pan")[(n // 2) % 2])
     if not DRAWING_FORMATS:
         return "hero", reel
     return ("split" if n % 2 == 0 else "hero"), REEL_ORDER[n % len(REEL_ORDER)]
@@ -889,7 +994,17 @@ def room_views(root: Path, studio, img: Image.Image, kit: str, room: str, label:
     return out
 
 
-def create_concept(root: Path, studio, day: date, slots: list[str], render_check=None, shift=0) -> dict:
+def make_voice(root: Path, kit: str, ht: dict) -> dict | None:
+    """Arjun voiceover lines for a hook_tips kit, or None when Polly cannot be used today (text-only reel)."""
+    try:
+        return vo.spec_voice(vo.synthesize(root, CONCEPTS, kit, vo.lines_for(ht)))
+    except vo.VoiceError as e:
+        print(json.dumps({"voice": "skipped", "kit": kit, "why": str(e)}))
+        return None
+
+
+def create_concept(root: Path, studio, day: date, slots: list[str], render_check=None, shift=0,
+                   reel_check=None) -> dict:
     kit = f"auto-{day:%Y%m%d}"
     dna = dna_for(day, shift, dna_history(root, kit))
     room, label, style = dna["room"], dna["label"], dna["style"]
@@ -929,11 +1044,27 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
                 views_status = "quota"
             if not views:
                 reel_style = "detail_tour"
+        ht, hook_status = None, None
+        if reel_style == "hook_tips":
+            try:
+                ht = write_hook_tips(studio, label, style, brief["problem"], details)
+            except AgentError as e:   # no valid text today: the classic reel instead
+                hook_status = f"failed: {e}"[:160]
+                reel_style = "detail_tour"
         spec = build_spec(kit, image_rel, image_sha, label, brief, details, tiles, split, "FLUX.2 klein 9B", style,
-                          cover, reel_style, drawing, views)
+                          cover, "detail_tour" if ht else reel_style, drawing, views)
+        if ht:
+            spec = apply_hook_tips(spec, ht, make_voice(root, kit, ht) if vo.VOICE_LIVE else None)
         save(spec_path, spec)
         if render_check:          # build the slides once now, so a layout problem fails here, not at post time
             render_check(root, spec_path)
+        if ht and reel_check:     # the reel too: if OCR cannot read it back, the classic reel goes out instead
+            problems = reel_check(root, spec_path)
+            hook_status = "made" if not problems else f"failed: {'; '.join(problems)}"[:160]
+            if problems:
+                spec = build_spec(kit, image_rel, image_sha, label, brief, details, tiles, split, "FLUX.2 klein 9B",
+                                  style, cover, "detail_tour", drawing, views)
+                save(spec_path, spec)
     except Exception:
         spec_path.unlink(missing_ok=True)
         draft["failures"] = draft.get("failures", 0) + 1
@@ -954,7 +1085,7 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
     sched["items"].sort(key=lambda i: i["at"])
     save(root / SCHEDULE, sched)
     return {"kit": kit, "room": room, "style": style, "dna": dna, "title": brief["title"], "slots": slots,
-            "image_attempts": attempts, "views": views_status,
+            "image_attempts": attempts, "views": views_status, **({"hook_tips": hook_status} if hook_status else {}),
             **({"views_issues": [f"{n['side']}: {' | '.join(n['issues'])}"[:160] for n in notes if n["issues"]][-6:]}
                if views_status == "failed" else {})}
 
@@ -1006,7 +1137,43 @@ def backfill_views(root: Path, studio, now: datetime, log: dict) -> str | None:
     return None
 
 
-def run(root: Path, studio, now: datetime, render_check=None, max_new=1) -> dict:
+def backfill_hook_tips(root: Path, studio, now: datetime, log: dict, reel_check=None) -> str | None:
+    """A concept made before its day became a hook_tips day (or before the reel existed) gets the hook and
+    tips while its reel has not gone out: one kit per run, each kit tried once. Returns the kit changed."""
+    sched = load(root / SCHEDULE, {"items": []})
+    done = load(root / "r11/design_kit/published.json", {"items": {}})["items"]
+    tried = log.setdefault("hook_tips_tried", [])
+    for item in sched["items"]:
+        kit = item["kit"]
+        if item["format"] != "reel" or not re.fullmatch(r"auto-\d{8}", kit) or kit in tried \
+                or done.get(item["id"], {}).get("status") in ("PUBLISHED", "RECOVERED") \
+                or datetime.fromisoformat(item["at"]) < now + VIEWS_LEAD \
+                or formats_for(datetime.strptime(kit[5:], "%Y%m%d").date())[1] != "hook_tips":
+            continue
+        spec_path = root / SPECS / f"{kit}.json"
+        info = log["concepts"].get(kit, {})
+        if not spec_path.exists() or not info.get("room") or not info.get("style"):
+            continue
+        old = spec_path.read_text(encoding="utf-8")
+        spec = json.loads(old)
+        if spec.get("reel_style") in ("hook_tips", "room_360") or len(spec["details"]["items"]) < 3:
+            continue
+        label = next((lb for r, lb in ROOMS if r == info["room"]), None) or info["room"]
+        tried.append(kit)
+        ht = write_hook_tips(studio, label, info["style"], spec["problem_solution"]["problem"],
+                             spec["details"]["items"])
+        save(spec_path, apply_hook_tips(spec, ht, make_voice(root, kit, ht) if vo.VOICE_LIVE else None))
+        problems = reel_check(root, spec_path) if reel_check else []
+        if problems:
+            spec_path.write_text(old, encoding="utf-8")       # keep the reel it had
+            info["hook_tips"] = f"failed: {'; '.join(problems)}"[:160]
+            return None
+        info["hook_tips"] = "made"
+        return kit
+    return None
+
+
+def run(root: Path, studio, now: datetime, render_check=None, max_new=1, reel_check=None) -> dict:
     sched = load(root / SCHEDULE, {"items": []})
     log = load(root / LOG, {"concepts": {}, "events": []})
     todo = missing_days(sched, now)
@@ -1015,11 +1182,13 @@ def run(root: Path, studio, now: datetime, render_check=None, max_new=1) -> dict
         at = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         try:
             rejected = sum(1 for e in log["events"] if e.get("day") == str(day) and "IMAGE_REJECTED" in e.get("error", ""))
-            info = create_concept(root, studio, day, slots, render_check, shift=rejected)
+            info = create_concept(root, studio, day, slots, render_check, shift=rejected, reel_check=reel_check)
             log["concepts"][info["kit"]] = {"created_at": at, **info}
             log["events"].append({"at": at, "day": str(day), "result": "created", "kit": info["kit"]})
             if info.get("views") == "failed":
                 log.setdefault("views_tried", []).append(info["kit"])
+            if str(info.get("hook_tips", "")).startswith("failed"):   # not tried again by backfill_hook_tips
+                log.setdefault("hook_tips_tried", []).append(info["kit"])
             done.append(info["kit"])
         except Exception as e:  # any failure is logged; posting of existing items is never blocked
             log["events"].append({"at": at, "day": str(day), "result": "failed",
@@ -1035,6 +1204,13 @@ def run(root: Path, studio, now: datetime, render_check=None, max_new=1) -> dict
         log["views_later"] = {"at": at, "error": str(e)[:200]}
     except Exception as e:  # never blocks posting
         log["events"].append({"at": at, "result": "views_failed", "error": f"{type(e).__name__}: {e}"[:300]})
+    try:
+        kit = backfill_hook_tips(root, studio, now, log, reel_check)
+        if kit:
+            log["events"].append({"at": at, "result": "hook_tips_added", "kit": kit})
+    except Exception as e:  # never blocks posting; the kit keeps its classic reel
+        log["events"].append({"at": at, "result": "hook_tips_failed", "error": f"{type(e).__name__}: {e}"[:300]})
+    log["hook_tips_tried"] = log.get("hook_tips_tried", [])[-30:]
     log["views_tried"] = log.get("views_tried", [])[-30:]
     log["events"] = log["events"][-60:]
     save(root / LOG, log)
@@ -1091,10 +1267,60 @@ def render_check(root: Path, spec_path: Path):
         build_kit.build(root, spec_path, Path(tmp) / "kit", with_reel=False)
 
 
+def reel_check(root: Path, spec_path: Path) -> list[str]:
+    """Build the whole kit once and read the hook_tips reel back with OCR, as the reviewer will at post
+    time. Problems found here switch the kit to the classic reel, so its posts are never blocked."""
+    import build_kit
+    import review_kit
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "kit"
+        try:
+            build_kit.build(root, spec_path, out, with_reel=True)
+        except Exception as e:  # e.g. REEL_TEXT_TOO_LONG
+            return [f"BUILD:{e}"[:120]]
+        issues, _ = review_kit.reel_ocr_check(out, json.loads(spec_path.read_text(encoding="utf-8")))
+        return issues
+
+
+def voice_sample(root: Path, now: datetime, client=None) -> dict:
+    """A voiced build of the next hook_tips reel for the founder to hear before VOICE_LIVE is switched on:
+    campaigns/r11/samples/<kit>/reel.mp4. The kit itself and its posts do not change."""
+    import build_kit
+    sched = load(root / SCHEDULE, {"items": []})
+    done = load(root / "r11/design_kit/published.json", {"items": {}})["items"]
+    kits = [i["kit"] for i in sched["items"] if i["format"] == "reel"
+            and done.get(i["id"], {}).get("status") not in ("PUBLISHED", "RECOVERED")
+            and datetime.fromisoformat(i["at"]) > now] + \
+           [i["kit"] for i in reversed(sched["items"]) if i["format"] == "reel"]
+    kit = next((k for k in kits if (root / SPECS / f"{k}.json").exists()
+                and json.loads((root / SPECS / f"{k}.json").read_text(encoding="utf-8")).get("hook_tips")), None)
+    if not kit:
+        raise AgentError("NO_HOOK_TIPS_KIT")
+    spec = json.loads((root / SPECS / f"{kit}.json").read_text(encoding="utf-8"))
+    rel = f"campaigns/r11/samples/{kit}"
+    lines = vo.synthesize(root, rel, kit, vo.lines_for(spec["hook_tips"]), client)
+    spec["voice"] = vo.spec_voice(lines)
+    save(root / rel / "spec.json", spec)
+    with tempfile.TemporaryDirectory() as tmp:
+        m = build_kit.build(root, root / rel / "spec.json", Path(tmp) / "kit", with_reel=True)
+        (root / rel / "reel.mp4").write_bytes((Path(tmp) / "kit" / "reel.mp4").read_bytes())
+    reel = next(o for o in m["outputs"] if o["kind"] == "reel")
+    return {"kit": kit, "sample": f"{rel}/reel.mp4", "seconds": reel["seconds"], "voice": vo.VOICE["voice_id"],
+            "lines": [ln["text"] for ln in lines]}
+
+
 def main():
     root = HERE.parents[1]
     sys.path.insert(0, str(HERE))
-    out = run(root, Studio(), datetime.now(timezone.utc), render_check)
+    if "--voice-sample" in sys.argv:
+        try:
+            out = voice_sample(root, datetime.now(timezone.utc))
+        except (AgentError, vo.VoiceError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}))
+            sys.exit(1)
+        print(json.dumps({"ok": True, **out}, ensure_ascii=False))
+        return
+    out = run(root, Studio(), datetime.now(timezone.utc), render_check, reel_check=reel_check)
     print(json.dumps({"ok": True, **out}, ensure_ascii=False))
 
 

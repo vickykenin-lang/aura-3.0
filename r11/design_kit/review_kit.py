@@ -109,8 +109,12 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
-def _tesseract(path) -> str:
-    r = subprocess.run(["tesseract", str(path), "stdout", "--psm", "3"], capture_output=True, text=True)
+def _tesseract(path, psm=3) -> str:
+    try:
+        r = subprocess.run(["tesseract", str(path), "stdout", "--psm", str(psm)], capture_output=True, text=True,
+                           timeout=120)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("tesseract timed out") from None
     if r.returncode != 0:
         raise RuntimeError("tesseract failed")
     return r.stdout
@@ -170,6 +174,55 @@ def ocr_check(out: Path, spec: dict, reader=ocr_text) -> tuple[list[str], dict]:
     return issues, report
 
 
+# Where the hook_tips reel draws its text (build_kit: hook_layer, tip_layer, phone_layer), as crop boxes
+REEL_BANDS = {"hook": (40, 330, 1040, 860), "tip": (40, 1230, 1000, 1530), "phone": (70, 190, 1000, 280)}
+
+
+def reel_band_text(frame: Path, band: str) -> str:
+    """OCR of one text band of a reel frame, read as one block of text: twice (stretched contrast, and the
+    white text isolated from the photo behind it). The small WhatsApp line is read at 2x."""
+    from PIL import ImageOps
+    with Image.open(frame) as im:
+        crop = im.convert("L").crop(REEL_BANDS[band])
+    if band == "phone":
+        crop = crop.resize((crop.width * 2, crop.height * 2), Image.LANCZOS)
+    texts = []
+    for v in (ImageOps.autocontrast(crop, cutoff=1), crop.point(lambda p: 0 if p > 200 else 255)):
+        with tempfile.NamedTemporaryFile(suffix=".png") as f:
+            v.save(f.name)
+            texts.append(_tesseract(f.name, psm=6))
+    return "\n".join(texts)
+
+
+def reel_ocr_check(out: Path, spec: dict, reader=reel_band_text) -> tuple[list[str], dict]:
+    """hook_tips reel: read the hook, each tip and the WhatsApp number back from the video frames listed in
+    kit.json (ocr_frames). Other reel styles carry no text to check here."""
+    manifest = json.loads((out / "kit.json").read_text(encoding="utf-8"))
+    reel = next((o for o in manifest["outputs"] if o["kind"] == "reel"), None)
+    if not reel or not reel.get("ocr_frames"):
+        return [], {}
+    issues, report = [], {}
+    phone = re.sub(r"\D", "", spec["brand"]["whatsapp_display"])
+    with tempfile.TemporaryDirectory() as tmp:
+        for fr in reel["ocr_frames"]:
+            frame = Path(tmp) / f"f{fr['t']}.png"
+            r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(fr["t"]), "-i", str(out / reel["file"]),
+                                "-frames:v", "1", str(frame)], capture_output=True)
+            if r.returncode != 0 or not frame.exists():
+                return ["REEL_FRAME_UNREADABLE"], report
+            try:
+                text = reader(frame, "tip" if fr["phone"] else "hook")
+                number = reader(frame, "phone") if fr["phone"] else ""
+            except (OSError, RuntimeError):
+                return ["OCR_UNAVAILABLE"], report
+            missing = [t for t in fr["texts"] if not found(t, text)]
+            report[f"reel@{fr['t']}"] = {"checked": len(fr["texts"]), "missing": missing}
+            issues += [f"OCR_TEXT_MISSING:reel@{fr['t']}:{t[:40]}" for t in missing]
+            if fr["phone"] and phone not in re.sub(r"\D", "", number):
+                issues.append(f"OCR_PHONE_NOT_ON_REEL@{fr['t']}")
+    return issues, report
+
+
 def nova_review(out: Path, spec: dict, converse=None) -> dict:
     prompt = (
         "You are the quality reviewer for an Instagram carousel by an interior design studio. "
@@ -214,6 +267,10 @@ def review(out: Path, spec_path: Path, use_nova=False, converse=None, reader=ocr
     issues = check_files(out, spec)
     ocr_issues, ocr_report = ocr_check(out, spec, reader) if not issues else ([], {})
     issues += ocr_issues
+    if not issues and (out / "reel.mp4").exists():
+        reel_issues, reel_report = reel_ocr_check(out, spec)
+        issues += reel_issues
+        ocr_report.update(reel_report)
     for name in ("caption.txt", "reel_caption.txt"):
         cap = out / name
         if name == "reel_caption.txt" and not (out / "reel.mp4").exists():

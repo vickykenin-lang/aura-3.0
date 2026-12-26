@@ -24,6 +24,30 @@ Slides: 1 hero · 2 zoning plan (code-drawn, "not to scale") · 3 three detail c
   hourly run retries without a new image (3 failures → start over). Posting of ready items is never blocked.
 - Captions, WhatsApp number, CTA and the "AI-generated design concept" disclosure are written by code.
 
+## Reels
+
+The reel style rotates by day (`formats_for` in `content_agent.py`): every other day the 360 view of the room,
+and from 28 Dec 2026 the **hook_tips** reel on the days in between (before that: detail tour or pan). Old and
+new formats alternate day by day so two weeks of views, saves and shares can show which one works.
+
+**hook_tips** (founder, 26 Dec 2026), about 10 s:
+- 0 s: a Hinglish hook question on screen from the first frame, plus "Ye 3 cheezein note karo";
+- every ~2 s a hard cut to one detail of the design with one practical tip (TIP 1/3 … 3/3);
+- the WhatsApp number from the first tip on, a "save karo" shot, then the end card;
+- the reel caption carries the hook and the three tips, so it differs every day.
+
+Hook and tips are written by the text model (`write_hook_tips`) and checked by code: lengths, Latin letters only,
+no prices, offers, promises, luck, health or Vastu. The agent builds the reel once and reads it back with OCR
+(`reel_check`); if the text model or OCR fails, the kit keeps the classic detail-tour reel, so posting is never
+blocked. A kit made before its day became a hook_tips day gets hook and tips later (`backfill_hook_tips`). The
+reviewer reads the hook, each tip and the WhatsApp number back from the video frames listed in `kit.json`.
+
+**Voiceover** (`voice.py`): Amazon Polly, generative engine, voice Arjun (Hindi + Indian English, Roman Hinglish),
+one line per shot, the music ducks under it. `VOICE_LIVE = False` until the founder approves a sample: run the
+workflow by hand with `voice_sample` ticked; the voiced reel of the next hook_tips kit is committed to
+`campaigns/r11/samples/<kit>/reel.mp4` and nothing is posted. Polly uses the `AWS_ACCESS_KEY_ID` /
+`AWS_SECRET_ACCESS_KEY` secrets (the key needs `polly:SynthesizeSpeech`). Without a working key reels are text-only.
+
 ## How posting works
 
 Workflow **AURA3 R11 Autopost** runs every hour at :47 UTC (:17 IST).

@@ -186,6 +186,9 @@ class ReelAudioTests(unittest.TestCase):
         import numpy as np
         import music
         for style in build_kit.REEL_STYLES:
+            if style == "hook_tips":   # short on purpose (founder, 26 Dec 2026: quick cuts, ~10 s)
+                self.assertTrue(8 <= build_kit.reel_seconds(style) <= 12)
+                continue
             self.assertGreaterEqual(build_kit.reel_seconds(style), 12, style)
             self.assertLessEqual(build_kit.reel_seconds(style), 20, style)
         self.assertEqual(build_kit.reel_seconds("room_360"), 19.0)

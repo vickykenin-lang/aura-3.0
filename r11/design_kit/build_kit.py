@@ -25,13 +25,15 @@ W, H = 1080, 1350          # carousel slide (4:5)
 RW, RH, FPS = 1080, 1920, 30   # reel (9:16)
 # Reel length per style (founder, 6 Dec 2026: "reel ki length badao"; was 8 s). Each style's motion is
 # written for DESIGN_SECS and played over the reel's length; SECS, when set (tests), overrides the length.
+# hook_tips (founder, 26 Dec 2026): ~10 s, length set by hook_timeline (longer when a voiceover is on).
 REEL_SECS = {"pan": 14.0, "detail_tour": 16.0, "room_360": 19.0, "sketch_reveal": 12.0}
 DESIGN_SECS = {"pan": 14.0, "detail_tour": 16.0, "room_360": 19.0, "sketch_reveal": 8.0}
 SECS = None
 SS = 2                     # supersampling for vector drawing
 SLIDES = 5
 BUILDER_VERSION = 5   # bump when output changes, so committed kits are rebuilt (2: music, 3: open reel text, 4: six music genres,
-#                       5: longer reels, 360 reel, Indian raga music)
+#                       5: longer reels, 360 reel, Indian raga music; the hook_tips reel was added without a bump:
+#                       the other styles' output did not change)
 
 IVORY = (250, 247, 242)
 CHAR = (31, 41, 55)
@@ -607,11 +609,13 @@ def ease(t):
     return (1 - math.cos(math.pi * max(0.0, min(1.0, t)))) / 2
 
 
-REEL_STYLES = ("pan", "sketch_reveal", "detail_tour", "room_360")
+REEL_STYLES = ("pan", "sketch_reveal", "detail_tour", "room_360", "hook_tips")
 
 
-def reel_seconds(style: str) -> float:
-    return SECS or REEL_SECS[style]
+def reel_seconds(style: str, spec: dict | None = None) -> float:
+    if SECS:
+        return SECS
+    return hook_timeline(spec)[1] if style == "hook_tips" else REEL_SECS[style]
 
 
 def _window(big, cx, cy, h):
@@ -684,12 +688,182 @@ def _whip(a, b, u):
     return frame
 
 
-def build_reel(src, spec, out, drawing=None, views=None):
+# ---------- hook_tips reel (founder, 26 Dec 2026) ----------
+# A hook in the first second, three practical tips on quick cuts (one detail of the design each), a save /
+# call-to-action shot and the end card; the WhatsApp number is on screen from the first tip on.
+HOOK_SHOTS = (1.8, 2.0, 2.0, 2.0, 1.1)   # hook, tip 1, tip 2, tip 3, save shot (seconds, text-only reel)
+HOOK_END = 1.3                           # end card
+HOOK_PROMISE = "Ye 3 cheezein note karo"
+HOOK_SAVE = ("Save karo, kaam aayega", "Apne ghar ke liye free consultation")
+BRASS = (243, 208, 152, 255)
+
+
+def hook_timeline(spec: dict) -> tuple[list[float], float]:
+    """Start of each of the five shots and of the end card, and the reel's length. With a voiceover every
+    shot lasts as long as its line plus a breath, so each cut lands on a new sentence; the call to action
+    is said over the save shot and the end card."""
+    durs, end = list(HOOK_SHOTS), HOOK_END
+    voice = (spec or {}).get("voice")
+    if voice:
+        said = [ln["seconds"] for ln in voice["lines"]]
+        for i in range(4):
+            durs[i] = min(max(durs[i] - 0.3, said[i] + 0.3), 5.8)
+        end = max(HOOK_END, said[4] + 0.45 - durs[4])
+    starts = [0.0]
+    for d in durs:
+        starts.append(round(starts[-1] + d, 3))
+    return starts, round(starts[-1] + end, 3)
+
+
+def load_voice(root: Path, spec: dict) -> list:
+    """The voiceover lines (spec["voice"]), each decoded to mono float32 at the music's sample rate."""
+    voice = spec.get("voice")
+    if not voice:
+        return []
+    import numpy as np
+    out = []
+    for ln in voice["lines"]:
+        p = root / ln["path"]
+        if not p.exists() or sha256(p) != ln["sha256"]:
+            raise KitError("VOICE_SHA256_MISMATCH")
+        r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-f", "f32le", "-ac", "1", "-ar", "44100", "-"],
+                           capture_output=True)
+        if r.returncode != 0:
+            raise KitError("VOICE_UNREADABLE")
+        out.append(np.frombuffer(r.stdout, dtype=np.float32).copy())
+    if len(out) != 5:
+        raise KitError("VOICE_NEEDS_5_LINES")
+    return out
+
+
+def mix_voice(music_audio, lines, starts, scale):
+    """Lay each voice line at the start of its shot over the music, which ducks under the voice."""
+    import numpy as np
+    sr = 44100
+    n = len(music_audio)
+    voice = np.zeros(n, dtype=np.float32)
+    duck = np.zeros(n, dtype=np.float32)
+    voiced = np.concatenate(lines)
+    gain = 0.13 / (np.sqrt((voiced ** 2).mean()) + 1e-9)            # about -18 dBFS speech
+    gain = min(gain, 0.92 / (np.abs(voiced).max() + 1e-9))
+    for i, x in enumerate(lines):
+        a = int((starts[i] + (0.12 if i < 4 else 0.08)) / scale * sr)
+        b = min(n, a + len(x))
+        if a >= n:
+            break
+        voice[a:b] += x[:b - a] * gain
+        lo, hi = max(0, a - int(0.15 * sr)), min(n, b + int(0.25 * sr))
+        duck[lo:hi] = 1.0
+    k = int(0.12 * sr)
+    duck = np.convolve(duck, np.ones(k, dtype=np.float32) / k, mode="same")   # soft ramps in and out
+    mix = music_audio * (1.0 - 0.62 * duck)[:, None] + voice[:, None]
+    peak = np.abs(mix).max()
+    return mix / peak * 0.97 if peak > 0.97 else mix
+
+
+def _shadowed(lines):
+    """RGBA layer with each (x, y, text, font, colour, anchor) drawn over a soft drop shadow."""
+    layer = Image.new("RGBA", (RW, RH), (0, 0, 0, 0))
+    shadow = Image.new("RGBA", (RW, RH), (0, 0, 0, 0))
+    ds = ImageDraw.Draw(shadow)
+    for x, y, text, f, _, anchor in lines:
+        ds.text((x, y + 4), text, font=f, fill=(0, 0, 0, 170), anchor=anchor)
+    layer = Image.alpha_composite(layer, shadow.filter(ImageFilter.GaussianBlur(7)))
+    d = ImageDraw.Draw(layer)
+    for x, y, text, f, colour, anchor in lines:
+        d.text((x, y), text, font=f, fill=colour, anchor=anchor)
+    return layer
+
+
+def _fit_lines(text, make, size, minimum, width, max_lines=2):
+    """Largest font from make(size) at which text wraps into at most max_lines lines of width."""
+    d = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+    while True:
+        f = make(size)
+        try:
+            lines = wrap(d, text, f, width)
+        except KitError:
+            lines = None
+        if lines and len(lines) <= max_lines:
+            return f, lines
+        if size <= minimum:
+            raise KitError(f"REEL_TEXT_TOO_LONG:{text[:30]}")
+        size -= 2
+
+
+def top_scrim() -> Image.Image:
+    """Dark gradient from the top of the frame, under the hook."""
+    bottom = 1150
+    col = Image.new("L", (1, RH), 0)
+    for y in range(bottom):
+        col.putpixel((0, y), int(215 * (1 - y / bottom) ** 1.1))
+    scrim = Image.new("RGBA", (RW, RH), (14, 11, 8, 0))
+    scrim.putalpha(col.resize((RW, RH)))
+    return scrim
+
+
+def hook_layer(hook, disclosure):
+    f, lines = _fit_lines(hook, lambda n: font("InterDisplay-Black", n), 104, 64, RW - 2 * REEL_X)
+    y = 360 + f.size
+    out = []
+    for line in lines:
+        out.append((REEL_X, y, line, f, (255, 255, 255, 255), "ls"))
+        y += round(f.size * 1.12)
+    out.append((REEL_X, y + 30, HOOK_PROMISE, font("InterDisplay-ExtraBold", 60), BRASS, "ls"))
+    out.append((REEL_X, 1500, disclosure, font("Inter-Regular", 26), (236, 230, 220, 215), "ls"))
+    return _shadowed(out)
+
+
+def tip_layer(n, text, disclosure):
+    f, lines = _fit_lines(text, lambda s: font("InterDisplay-ExtraBold", s), 84, 56, REEL_W + 40)
+    gap = round(f.size * 1.14)
+    y = 1440 - gap * (len(lines) - 1)
+    out = [(REEL_X, y - f.size - 36, f"TIP {n} / 3", font("Inter-ExtraBold", 42), BRASS, "ls")]
+    for line in lines:
+        out.append((REEL_X, y, line, f, (255, 255, 255, 255), "ls"))
+        y += gap
+    out.append((REEL_X, 1508, disclosure, font("Inter-Regular", 26), (236, 230, 220, 215), "ls"))
+    return _shadowed(out)
+
+
+def save_layer(disclosure):
+    title, sub = HOOK_SAVE
+    f = font("InterDisplay-ExtraBold", 78)
+    return _shadowed([(REEL_X, 1372, title, f, (255, 255, 255, 255), "ls"),
+                      (REEL_X, 1440, sub, font("Inter-SemiBold", 38), BRASS, "ls"),
+                      (REEL_X, 1508, disclosure, font("Inter-Regular", 26), (236, 230, 220, 215), "ls")])
+
+
+def phone_layer(spec):
+    layer = Image.new("RGBA", (RW, RH), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    text = f"WhatsApp  {spec['brand']['whatsapp_display']}"
+    fb = font("Inter-SemiBold", 36)
+    w = d.textlength(text, font=fb) + 76
+    x, y = REEL_X, 200
+    d.rounded_rectangle([x, y, x + w, y + 70], radius=35, fill=(255, 255, 255, 240))
+    d.ellipse([x + 22, y + 26, x + 40, y + 44], fill=(37, 211, 102, 255))   # WhatsApp green dot
+    d.text((x + 54, y + 35), text, font=fb, fill=CHAR, anchor="lm")
+    return layer
+
+
+def hook_ocr_frames(spec: dict, secs: float) -> list[dict]:
+    """Moments of the hook_tips reel the reviewer reads back with OCR, and the text each must show."""
+    starts, total = hook_timeline(spec)
+    scale = total / secs
+    ht = spec["hook_tips"]
+    texts = [[ht["hook"], HOOK_PROMISE]] + [[t["text"]] for t in ht["tips"]]
+    return [{"t": round((starts[i] + 0.55 * (starts[i + 1] - starts[i])) / scale, 3), "texts": texts[i],
+             "phone": i > 0} for i in range(4)]
+
+
+def build_reel(src, spec, out, drawing=None, views=None, voice=None):
     style = spec.get("reel_style", "pan")
     if style not in REEL_STYLES:
         raise KitError(f"UNKNOWN_REEL_STYLE:{style}")
-    secs = reel_seconds(style)
-    scale = DESIGN_SECS[style] / secs                 # design time per real second
+    secs = reel_seconds(style, spec)
+    design = hook_timeline(spec)[1] if style == "hook_tips" else DESIGN_SECS[style]
+    scale = design / secs                             # design time per real second
     big = src.resize((src.width * 2, src.height * 2), Image.LANCZOS)
     disc = spec["brand"]["disclosure"]
     end = end_layer(spec)
@@ -716,6 +890,36 @@ def build_reel(src, spec, out, drawing=None, views=None):
         for i, it in enumerate(items):
             a0 = 3.0 + i * seg
             cards.append((a0 + 0.15, a0 + seg - 0.1, card_layer(it["title"], f"Detail {i + 1} of {len(items)}", disc)))
+    elif style == "hook_tips":
+        ht = spec["hook_tips"]
+        items = spec["details"]["items"][:3]
+        if len(items) < 3 or len(ht["tips"]) != 3:
+            raise KitError("HOOK_TIPS_NEEDS_3_DETAILS")
+        starts, _ = hook_timeline(spec)
+        pan_end, fade, cards = starts[5], 0.25, []
+        phone = phone_layer(spec)
+        top = top_scrim()
+        overlays = [Image.alpha_composite(top, hook_layer(ht["hook"], disc))]
+        overlays += [Image.alpha_composite(Image.alpha_composite(scrim, tip_layer(i + 1, t["text"], disc)), phone)
+                     for i, t in enumerate(ht["tips"])]
+        overlays.append(Image.alpha_composite(Image.alpha_composite(scrim, save_layer(disc)), phone))
+        wins = []
+        for it in items:
+            x0, y0, x1, y1 = it["box"]
+            h = min(src.height, max(640, (y1 - y0) * 2.0, (x1 - x0) * 0.9 * RH / RW))
+            wins.append(((x0 + x1), (y0 + y1) + 0.28 * h, 2 * h))     # big-image centre and height
+
+        def hook_frame(t):
+            k = max(j for j in range(5) if starts[j] <= t)
+            u = min(1.0, (t - starts[k]) / (starts[k + 1] - starts[k]))
+            if k == 0:                                          # the render, quick push in
+                win = _window(big, big.width / 2, big.height / 2, big.height / (1.0 + 0.09 * u))
+            elif k == 4:                                        # the render again, drifting sideways
+                win = _drift(big, 0.75 - 0.5 * u)
+            else:
+                cx, cy, hgt = wins[k - 1]
+                win = _window(big, cx, cy, hgt / (1.0 + 0.08 * u))
+            return Image.alpha_composite(_shot(big, win), overlays[k])
     else:   # room_360
         if not views or len(views) < 3:
             raise KitError("VIEWS_REQUIRED:room_360 reel")
@@ -738,7 +942,10 @@ def build_reel(src, spec, out, drawing=None, views=None):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import music   # original procedural score, one per kit (same kit id -> same audio)
     wav = Path(out).with_suffix(".music.wav")
-    music.write_wav(wav, music.render(spec["kit_id"], secs))
+    audio = music.render(spec["kit_id"], secs)
+    if style == "hook_tips" and voice:
+        audio = mix_voice(audio, voice, hook_timeline(spec)[0], scale)
+    music.write_wav(wav, audio)
     cmd = ["ffmpeg", "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RW}x{RH}", "-r", str(FPS), "-i", "-",
            "-i", str(wav),
@@ -779,6 +986,9 @@ def build_reel(src, spec, out, drawing=None, views=None):
                 hgt = max(1040.0, (y1 - y0) * 2.2) / (1.0 + 0.10 * u)
                 win = _window(big, (x0 + x1) / 2, (y0 + y1) / 2 + (y1 - y0) * 0.35, hgt)
             frame = _shot(big, win)
+        elif style == "hook_tips":
+            frame = hook_frame(min(t, pan_end - 1e-3))
+            scrim_k = 0.0          # each shot's overlay already carries its scrim
         else:
             k = max(j for j in range(len(shots)) if starts[j] - (WHIP_360 if j else 0) <= t)
             if k > 0 and t < starts[k]:                          # whip from shot k-1 into shot k
@@ -786,7 +996,8 @@ def build_reel(src, spec, out, drawing=None, views=None):
                 frame = _whip(shot_at(k - 1, 1.0), shot_at(k, 0.0), u)
             else:
                 frame = shot_at(k, min(1.0, (t - starts[k]) / holds[k]))
-        frame = Image.alpha_composite(frame, _fade(scrim, scrim_k) if scrim_k < 1 else scrim)
+        if scrim_k > 0:
+            frame = Image.alpha_composite(frame, _fade(scrim, scrim_k) if scrim_k < 1 else scrim)
         if style == "sketch_reveal" and t < pan_end:
             tag = tags[0] if t < 2.0 else tags[1]
             ta = min(1.0, t / 0.3, max(0.0, (3.2 - t) / 0.3)) if t >= 2.0 else min(1.0, t / 0.3, max(0.0, (2.0 - t) / 0.2))
@@ -824,6 +1035,7 @@ def build(root: Path, spec_path: Path, out_dir: Path, with_reel=True):
     src = Image.open(src_path).convert("RGB")
     drawing = load_drawing(root, spec, src)
     views = load_views(root, spec, src)
+    voice = load_voice(root, spec) if with_reel and spec.get("reel_style") == "hook_tips" else []
     out_dir.mkdir(parents=True, exist_ok=True)
     template = spec.get("template", "concept_v1")
     if template == "concept_v1":
@@ -843,9 +1055,13 @@ def build(root: Path, spec_path: Path, out_dir: Path, with_reel=True):
         outputs.append({"file": p.name, "kind": "carousel_slide", "width": W, "height": H})
     if with_reel:
         reel = out_dir / "reel.mp4"
-        build_reel(src, spec, reel, drawing, views)
-        outputs.append({"file": reel.name, "kind": "reel", "width": RW, "height": RH,
-                        "seconds": reel_seconds(spec.get("reel_style", "pan"))})
+        build_reel(src, spec, reel, drawing, views, voice)
+        style = spec.get("reel_style", "pan")
+        o = {"file": reel.name, "kind": "reel", "width": RW, "height": RH, "seconds": reel_seconds(style, spec)}
+        if style == "hook_tips":
+            o["ocr_frames"] = hook_ocr_frames(spec, o["seconds"])
+            o["voice"] = bool(voice)
+        outputs.append(o)
         (out_dir / "reel_caption.txt").write_text(spec["reel_caption"] + "\n", encoding="utf-8")
         outputs.append({"file": "reel_caption.txt", "kind": "reel_caption"})
     (out_dir / "caption.txt").write_text(spec["caption"] + "\n", encoding="utf-8")
