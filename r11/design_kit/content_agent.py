@@ -478,6 +478,9 @@ HOOK_LIMITS = {"hook": (10, 30), "text": (10, 34), "say": (15, 90)}
 CLAIMS = re.compile(r"\b(guarantee\w*|pakka|sure.?shot|100|sasta|sasti|cheap\w*|budget|kharcha|paisa|paise|"
                     r"lucky|luck|vastu|health\w*|bimari|cure|best in|number one|no\.? ?1)\b", re.I)
 PLAIN = re.compile(r"^[A-Za-z0-9 ,.'?!-]+$")   # drawn in Inter on the reel: Latin letters, no emoji
+# brochure words instead of a reason a homeowner can use; and misspellings the model made (26 Dec 2026)
+GENERIC = re.compile(r"(visual interest|sophisticat|ambian|elegan|aesthetic|\betna\b|\bjada\b)", re.I)
+DO_IT = re.compile(r"(o|iye|ein|en)$", re.I)   # an on-screen tip ends in an instruction: lagao, rakho, chuno, lo
 
 
 def check_hook_tips(ht: dict) -> list[str]:
@@ -499,40 +502,76 @@ def check_hook_tips(ht: dict) -> list[str]:
             issues.append(f"{key} '{v[:40]}' may use only Latin letters, digits and , . ' ? ! -")
         if BANNED.search(v) or CLAIMS.search(v):
             issues.append(f"{key} '{v[:40]}' mentions a price, budget, offer, number, promise, luck, health or Vastu")
+    hook = str(ht.get("hook") or "").strip()
+    if not hook.endswith("?") or len(hook.split()) < 3:
+        issues.append("hook must be a question of at least 3 words ending with '?'")
+    for key, v in fields:
+        v = str(v or "").strip().rstrip(".!")
+        if GENERIC.search(v):
+            issues.append(f"{key} '{v[:40]}' uses a vague or misspelt word; give a concrete, practical reason")
+        if key == "text" and (len(v.split()) < 3 or not DO_IT.search(v.split()[-1] if v else "")):
+            issues.append(f"text '{v[:40]}' must be an instruction of 3+ words ending in a verb like lagao, rakho, chuno")
     texts = [str(t.get("text", "")).strip().lower() for t in tips]
     if len(set(texts)) != 3:
         issues.append("the 3 tips must be different")
     return issues
 
 
+HOOK_EXAMPLE = {"hook": "Guest room plain lagta hai?", "tips": [
+    {"text": "Bed ke peeche fluted panel lagao", "say": "Bed ke peeche fluted panel lagao, plain wall mein depth aa jaati hai."},
+    {"text": "Side table par warm lamp rakho", "say": "Side table par warm white lamp rakho, raat ko room cozy lagta hai."},
+    {"text": "Bed frame mein metal trim chuno", "say": "Bed frame mein patla gold trim chuno, simple bed bhi premium dikhta hai."}]}
+
+
 def write_hook_tips(studio, label: str, style: str, problem: str, details: list[dict]) -> dict:
-    """Hook + three practical tips for the reel, tip i about detail i (the crop shown under it)."""
-    system = ("You write short Instagram reel text for Design Infra, a residential interior design studio in Delhi NCR. "
-              "Audience: Indian homeowners of 2BHK/3BHK apartments. Write Hinglish in Roman script (Hindi words in "
-              "English letters, the way people text in Delhi). Practical, friendly, no exaggeration. Never mention "
+    """Hook + three practical tips for the reel, tip i about detail i (the crop shown under it): a draft,
+    then a second pass by a senior-designer editor; code checks both and keeps the edit if it passes."""
+    system = ("You are a senior interior designer in Delhi NCR who writes short Instagram reel text for Design Infra, a "
+              "residential interior design studio. Audience: Indian homeowners of 2BHK/3BHK apartments. Write Hinglish "
+              "in Roman script, spelt the way people in Delhi text (itna, zyada, chhota, lagao, rakho). Practical and "
+              "specific, never brochure words like 'visual interest', 'sophistication' or 'ambiance'. Never mention "
               "prices, budgets, discounts, offers, guarantees, timelines, phone numbers, links, brands, competitors, "
               "luck, health or Vastu. No emoji, no hashtags. Return JSON only.")
     shown = "\n".join(f"  {i}. {d['title']}: {d['text']}" for i, d in enumerate(details[:3], 1))
+    rules = ("Rules (character limits are hard limits):\n"
+             "- tips: exactly 3, in the order of the details, tip i about detail i, each a concrete design move a "
+             "homeowner can copy: what, where, and which material, colour or size.\n"
+             "  text: 10-34 chars, shown on screen, an instruction of 3+ words ending in a verb (lagao, rakho, chuno, "
+             "lo, banao).\n"
+             "  say: 15-90 chars, the same tip as one spoken sentence plus the practical reason it helps.\n"
+             f"- hook: 10-30 chars, a question of 3+ words about the {label.lower()} problem that these three tips "
+             "together solve, so a homeowner stops scrolling. It must fit the tips (not a problem they do not solve).\n"
+             f"Example for a guest room with a fluted panel, a table lamp and a bed frame: "
+             f"{json.dumps(HOOK_EXAMPLE, ensure_ascii=False)}")
     user = (f"The reel shows a {style} {label.lower()} design concept. A common problem in this room: {problem}\n"
-            f"Shot by shot it then shows these three details of the design:\n{shown}\n"
-            "Fields (character limits are hard limits):\n"
-            f"- hook: 10-30 chars, Hinglish, a question about a pain point of the {label.lower()} that makes a "
-            "homeowner stop scrolling, e.g. 'Guest room chhota lagta hai?' or 'Bedroom mein storage kam hai?'\n"
-            "- tips: exactly 3, in the order of the details, tip i about detail i, each something a homeowner can "
-            "copy. text: 10-34 chars, Hinglish instruction shown on screen, e.g. 'Bed ke peeche fluted panel lagao'. "
-            "say: 15-90 chars, Hinglish, the same tip as one spoken sentence with the reason it helps, e.g. "
-            "'Bed ke peeche fluted panel lagao, wall unchi aur rich lagti hai.'")
+            f"Shot by shot it then shows these three details of the design:\n{shown}\n{rules}")
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    best = None
     for attempt in range(3):
         ht = parse_json(studio.text(messages, HOOK_SCHEMA, max_tokens=500))
         issues = check_hook_tips(ht)
         if not issues:
-            return {"hook": ht["hook"].strip(),
-                    "tips": [{"text": t["text"].strip(), "say": t["say"].strip()} for t in ht["tips"]]}
+            best = ht
+            break
         messages = messages[:2] + [{"role": "assistant", "content": json.dumps(ht, ensure_ascii=False)},
                                    {"role": "user", "content": "Fix these problems and return the full JSON again: "
                                     + "; ".join(issues)}]
-    raise AgentError("HOOK_TIPS_INVALID:" + "; ".join(issues)[:200])
+    if best is None:
+        raise AgentError("HOOK_TIPS_INVALID:" + "; ".join(issues)[:200])
+    edit_msgs = [{"role": "system", "content": system}, {"role": "user", "content": (
+        f"Edit this draft for a reel about a {style} {label.lower()}: {json.dumps(best, ensure_ascii=False)}\n"
+        f"The three details shown are:\n{shown}\n"
+        "As the senior designer, make every tip more specific and useful (placement, material, colour or size, and "
+        "the real benefit), make the hook a sharper question that the tips answer, and fix any spelling to natural "
+        f"Delhi Hinglish. Keep the same JSON shape and each tip about the same detail.\n{rules}")}]
+    try:
+        edited = parse_json(studio.text(edit_msgs, HOOK_SCHEMA, max_tokens=500))
+        if not check_hook_tips(edited):
+            best = edited
+    except AgentError:   # the draft already passed: keep it
+        pass
+    return {"hook": best["hook"].strip(),
+            "tips": [{"text": t["text"].strip(), "say": t["say"].strip()} for t in best["tips"]]}
 
 
 def tags_line(caption: str) -> str:

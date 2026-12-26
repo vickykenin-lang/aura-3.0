@@ -87,6 +87,8 @@ class FakeStudio:
         self.calls.append("text")
         if schema is ca.HOOK_SCHEMA:
             self.calls.append("hook")
+            if "Edit this draft" in messages[-1]["content"] and getattr(self, "edited", None):
+                return json.dumps(self.edited)
             return json.dumps(getattr(self, "hook", None) or HOOK)
         return json.dumps(self.brief)
 
@@ -626,9 +628,20 @@ class ContentAgentTests(unittest.TestCase):
                dict(HOOK, hook="Living room chhota lagta hai, kya karein, kaise karein?"),
                dict(HOOK, tips=HOOK["tips"][:2]), dict(HOOK, tips=[HOOK["tips"][0]] * 3),
                dict(HOOK, tips=[dict(HOOK["tips"][0], say="Ye sabse sasta tareeka hai, pakka chalega.")] + HOOK["tips"][1:]),
-               dict(HOOK, tips=[dict(HOOK["tips"][0], text="घर में पैनल लगाओ")] + HOOK["tips"][1:])]
+               dict(HOOK, tips=[dict(HOOK["tips"][0], text="घर में पैनल लगाओ")] + HOOK["tips"][1:]),
+               # what the model wrote for 28 Dec 2026 before the designer edit: misspelt, vague, not an instruction
+               dict(HOOK, hook="Etna kam storage?"), dict(HOOK, hook="Storage kam hai"),
+               dict(HOOK, tips=[dict(HOOK["tips"][0], text="Gold bed frame")] + HOOK["tips"][1:]),
+               dict(HOOK, tips=[dict(HOOK["tips"][0], say="Gold table lamp lagao, warm ambiance milti hai")] + HOOK["tips"][1:])]
         for b in bad:
             self.assertTrue(ca.check_hook_tips(b), b)
+        # the designer edit is kept when it passes the checks, the draft when it does not
+        st = FakeStudio()
+        st.edited = ca.HOOK_EXAMPLE
+        self.assertEqual(ca.write_hook_tips(st, "Guest room", "Modern luxury", "x", [{"title": "a", "text": "b"}] * 3),
+                         ca.HOOK_EXAMPLE)
+        st.edited = dict(ca.HOOK_EXAMPLE, hook="Etna plain room?")
+        self.assertEqual(ca.write_hook_tips(st, "Guest room", "Modern luxury", "x", [{"title": "a", "text": "b"}] * 3), HOOK)
 
     def hook_day(self, studio=None, check=True):
         """A concept for 30 Dec 2026 (a hook_tips day, both slots free), built like the live agent does."""
@@ -718,7 +731,7 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual((spec["reel_style"], spec["hook_tips"]), ("hook_tips", HOOK))
         self.assertIn(HOOK["hook"], spec["reel_caption"])
         self.assertEqual(spec["caption"], classic["caption"])        # the carousel is untouched
-        self.assertEqual(st2.calls.count("hook"), 1)
+        self.assertEqual(st2.calls.count("hook"), 2)                   # draft + designer edit
         self.assertEqual(log["concepts"][kit]["hook_tips"], "made")
 
     def test_c10f_voice_sample_and_timing(self):
