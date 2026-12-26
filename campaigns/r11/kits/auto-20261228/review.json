@@ -21,22 +21,6 @@
     "slide5": {
       "checked": 5,
       "missing": []
-    },
-    "reel@0.99": {
-      "checked": 2,
-      "missing": []
-    },
-    "reel@2.9": {
-      "checked": 1,
-      "missing": []
-    },
-    "reel@4.9": {
-      "checked": 1,
-      "missing": []
-    },
-    "reel@6.9": {
-      "checked": 1,
-      "missing": []
     }
   },
   "vision": {
