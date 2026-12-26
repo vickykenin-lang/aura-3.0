@@ -1275,16 +1275,11 @@
           }
         }
       ],
-      "views": null
+      "views": null,
+      "hook_tips": "made"
     }
   },
   "events": [
-    {
-      "at": "2026-12-07T07:51:43Z",
-      "day": "2026-12-09",
-      "result": "failed",
-      "error": "AgentError: STUDIO_502:ai_error:4006: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage."
-    },
     {
       "at": "2026-12-07T08:52:30Z",
       "day": "2026-12-09",
@@ -1634,6 +1629,11 @@
       "at": "2026-12-26T18:03:22Z",
       "result": "hook_tips_added",
       "kit": "auto-20261228"
+    },
+    {
+      "at": "2026-12-26T18:21:06Z",
+      "result": "hook_tips_added",
+      "kit": "auto-20261228"
     }
   ],
   "views_tried": [
@@ -1650,5 +1650,7 @@
     "at": "2026-12-11T23:52:22Z",
     "error": "STUDIO_EDIT_CAP_LOW:2 left"
   },
-  "hook_tips_tried": []
+  "hook_tips_tried": [
+    "auto-20261228"
+  ]
 }

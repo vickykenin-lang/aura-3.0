@@ -2,7 +2,7 @@
   "schema_version": 1,
   "template": "auto_v1",
   "cover": "hero",
-  "reel_style": "detail_tour",
+  "reel_style": "hook_tips",
   "kit_id": "r11-kit-auto-20261228",
   "status": "AUTO_GENERATED",
   "publishing": false,
@@ -185,6 +185,23 @@
       ]
     }
   },
-  "reel_caption": "Glam Guest Room ✨ Elegant retreat for luxury living\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #LuxuryGuestRoom #ModernIndianInteriors #ChampagneAndIvoryGlamour",
-  "caption": "Glam Guest Room ✨\n\nGlamorous guest room with a touch of luxury! Tip: Use backlit shelves to highlight your favorite decorative pieces and add warmth to the room.\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #LuxuryGuestRoom #ModernIndianInteriors #ChampagneAndIvoryGlamour"
+  "reel_caption": "Drawing room itna chhota hai? 👇\n\n1. Diwar par light brown wooden panel lagao, room ka size kam dikhai deti hai\n2. Table par chhota gold lamp rakho, zyada jagah nahi leta aur warm glow milta hai\n3. Metal frame ka slim gold bed lo, room luxurious dikhta hai aur kam jagah leta hai\n\nSave karo, kaam aayega. Ghar banane wale dost ko bhejo.\nAapke ghar mein sabse badi problem kya hai? Comment mein likho 👇\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #LuxuryGuestRoom #ModernIndianInteriors #ChampagneAndIvoryGlamour",
+  "caption": "Glam Guest Room ✨\n\nGlamorous guest room with a touch of luxury! Tip: Use backlit shelves to highlight your favorite decorative pieces and add warmth to the room.\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #LuxuryGuestRoom #ModernIndianInteriors #ChampagneAndIvoryGlamour",
+  "hook_tips": {
+    "hook": "Drawing room itna chhota hai?",
+    "tips": [
+      {
+        "text": "Diwar par wooden panel lagao",
+        "say": "Diwar par light brown wooden panel lagao, room ka size kam dikhai deti hai"
+      },
+      {
+        "text": "Table par small lamp rakho",
+        "say": "Table par chhota gold lamp rakho, zyada jagah nahi leta aur warm glow milta hai"
+      },
+      {
+        "text": "Metal frame ka bed lo",
+        "say": "Metal frame ka slim gold bed lo, room luxurious dikhta hai aur kam jagah leta hai"
+      }
+    ]
+  }
 }

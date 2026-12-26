@@ -3,9 +3,9 @@
   "status": "AUTO_GENERATED",
   "publishing": false,
   "builder_version": 5,
-  "built_at": "2026-12-26T18:05:12Z",
+  "built_at": "2026-12-26T18:23:03Z",
   "spec": "auto-20261228.json",
-  "spec_sha256": "05a80dbd230c934e8847a5f7b85c8a4ccb6bd49259d5af34a180f112b3f5268b",
+  "spec_sha256": "9be19a6f5b6aa29790635e90dceeb658c6c7c3599ddf5f63b0dc34d10319c85d",
   "source": {
     "path": "campaigns/r11/concepts/auto-20261228.jpg",
     "sha256": "71b5f095375a2eeb89f6bfa2b6ef9d5ac5f4f82b43fe66f4869452ac07fce47c",
@@ -91,7 +91,7 @@
         {
           "t": 0.99,
           "texts": [
-            "Etna kam storage?",
+            "Drawing room itna chhota hai?",
             "Ye 3 cheezein note karo"
           ],
           "phone": false
@@ -99,34 +99,34 @@
         {
           "t": 2.9,
           "texts": [
-            "Fluted panel lagao"
+            "Diwar par wooden panel lagao"
           ],
           "phone": true
         },
         {
           "t": 4.9,
           "texts": [
-            "Gold lamp lagao"
+            "Table par small lamp rakho"
           ],
           "phone": true
         },
         {
           "t": 6.9,
           "texts": [
-            "Gold bed frame"
+            "Metal frame ka bed lo"
           ],
           "phone": true
         }
       ],
       "voice": false,
-      "sha256": "05e477535116b96275c49c7e431c9f3b22e5ced8cf3df49d3ffa55b35a0f2090",
-      "bytes": 4436788
+      "sha256": "8bd652b43c1e83693b979a210148b085ef20bfa0fab0a8cc9c9a01c02c600791",
+      "bytes": 4524807
     },
     {
       "file": "reel_caption.txt",
       "kind": "reel_caption",
-      "sha256": "ddbf57926e3eb80ffa7ebf7a7df91ce9565181e7e57807ecd6e9a4d1f315f116",
-      "bytes": 573
+      "sha256": "89a07240c59a4e378df229f85044727e8dc26f7bcf3fecb666db180949814790",
+      "bytes": 655
     },
     {
       "file": "caption.txt",
