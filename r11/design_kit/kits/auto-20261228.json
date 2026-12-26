@@ -2,7 +2,7 @@
   "schema_version": 1,
   "template": "auto_v1",
   "cover": "hero",
-  "reel_style": "detail_tour",
+  "reel_style": "hook_tips",
   "kit_id": "r11-kit-auto-20261228",
   "status": "AUTO_GENERATED",
   "publishing": false,
@@ -185,6 +185,23 @@
       ]
     }
   },
-  "reel_caption": "Glam Guest Room ✨ Elegant retreat for luxury living\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #LuxuryGuestRoom #ModernIndianInteriors #ChampagneAndIvoryGlamour",
-  "caption": "Glam Guest Room ✨\n\nGlamorous guest room with a touch of luxury! Tip: Use backlit shelves to highlight your favorite decorative pieces and add warmth to the room.\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #LuxuryGuestRoom #ModernIndianInteriors #ChampagneAndIvoryGlamour"
+  "reel_caption": "Etna kam storage? 👇\n\n1. Fluted panel lagao, texture aur visual interest aata hai\n2. Gold table lamp lagao, warm ambiance milti hai\n3. Gold tone bed frame lagao, luxury aur sophistication milti hai\n\nSave karo, kaam aayega. Ghar banane wale dost ko bhejo.\nAapke ghar mein sabse badi problem kya hai? Comment mein likho 👇\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #LuxuryGuestRoom #ModernIndianInteriors #ChampagneAndIvoryGlamour",
+  "caption": "Glam Guest Room ✨\n\nGlamorous guest room with a touch of luxury! Tip: Use backlit shelves to highlight your favorite decorative pieces and add warmth to the room.\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #LuxuryGuestRoom #ModernIndianInteriors #ChampagneAndIvoryGlamour",
+  "hook_tips": {
+    "hook": "Etna kam storage?",
+    "tips": [
+      {
+        "text": "Fluted panel lagao",
+        "say": "Fluted panel lagao, texture aur visual interest aata hai"
+      },
+      {
+        "text": "Gold lamp lagao",
+        "say": "Gold table lamp lagao, warm ambiance milti hai"
+      },
+      {
+        "text": "Gold bed frame",
+        "say": "Gold tone bed frame lagao, luxury aur sophistication milti hai"
+      }
+    ]
+  }
 }

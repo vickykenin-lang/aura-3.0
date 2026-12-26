@@ -3,9 +3,9 @@
   "status": "AUTO_GENERATED",
   "publishing": false,
   "builder_version": 5,
-  "built_at": "2026-12-26T01:53:58Z",
+  "built_at": "2026-12-26T18:05:12Z",
   "spec": "auto-20261228.json",
-  "spec_sha256": "de9a515a26d907516cc4000397202a069bae5ccbb47cf84cbf07f4c85f93e6ac",
+  "spec_sha256": "05a80dbd230c934e8847a5f7b85c8a4ccb6bd49259d5af34a180f112b3f5268b",
   "source": {
     "path": "campaigns/r11/concepts/auto-20261228.jpg",
     "sha256": "71b5f095375a2eeb89f6bfa2b6ef9d5ac5f4f82b43fe66f4869452ac07fce47c",
@@ -86,15 +86,47 @@
       "kind": "reel",
       "width": 1080,
       "height": 1920,
-      "seconds": 16.0,
-      "sha256": "7dc9d9bc955068bc145213e5381864f07ec41071fa0b868111ca37d804e9e982",
-      "bytes": 5242854
+      "seconds": 10.2,
+      "ocr_frames": [
+        {
+          "t": 0.99,
+          "texts": [
+            "Etna kam storage?",
+            "Ye 3 cheezein note karo"
+          ],
+          "phone": false
+        },
+        {
+          "t": 2.9,
+          "texts": [
+            "Fluted panel lagao"
+          ],
+          "phone": true
+        },
+        {
+          "t": 4.9,
+          "texts": [
+            "Gold lamp lagao"
+          ],
+          "phone": true
+        },
+        {
+          "t": 6.9,
+          "texts": [
+            "Gold bed frame"
+          ],
+          "phone": true
+        }
+      ],
+      "voice": false,
+      "sha256": "05e477535116b96275c49c7e431c9f3b22e5ced8cf3df49d3ffa55b35a0f2090",
+      "bytes": 4436788
     },
     {
       "file": "reel_caption.txt",
       "kind": "reel_caption",
-      "sha256": "9fd2f4c359e65e4eb57238b95671edcbeb37346dc23eebdc397d786f0c14c3d6",
-      "bytes": 302
+      "sha256": "ddbf57926e3eb80ffa7ebf7a7df91ce9565181e7e57807ecd6e9a4d1f315f116",
+      "bytes": 573
     },
     {
       "file": "caption.txt",
