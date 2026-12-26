@@ -1213,15 +1213,72 @@
         "the dresser side: VISION_REJECTED:photorealistic:q9",
         "the dresser side: VIEW_PALETTE_CHANGED:52"
       ]
+    },
+    "auto-20261228": {
+      "created_at": "2026-12-26T01:52:28Z",
+      "kit": "auto-20261228",
+      "room": "guest bedroom",
+      "style": "Modern luxury",
+      "dna": {
+        "room": "guest bedroom",
+        "label": "Guest room",
+        "style": "Modern luxury",
+        "palette": "champagne and ivory with black accents",
+        "hero": "an arched niche with backlit shelves",
+        "ceiling": "a tray false ceiling with a concealed cove light",
+        "light": "evening ambience with warm lamps and accent lights on",
+        "camera": "three-quarter view from beside the main furniture"
+      },
+      "title": "Glam Guest Room",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": false,
+          "why": "VISION_REJECTED",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": false,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": false,
+          "why": "VISION_REJECTED",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": false,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ],
+      "views": null
     }
   },
   "events": [
-    {
-      "at": "2026-12-07T05:51:40Z",
-      "day": "2026-12-09",
-      "result": "failed",
-      "error": "AgentError: STUDIO_502:ai_error:4006: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare's Workers Paid plan if you would like to continue usage."
-    },
     {
       "at": "2026-12-07T06:52:16Z",
       "day": "2026-12-09",
@@ -1572,6 +1629,12 @@
       "day": "2026-12-27",
       "result": "created",
       "kit": "auto-20261227"
+    },
+    {
+      "at": "2026-12-26T01:52:28Z",
+      "day": "2026-12-28",
+      "result": "created",
+      "kit": "auto-20261228"
     }
   ],
   "views_tried": [
