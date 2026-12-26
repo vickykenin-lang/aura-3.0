@@ -85,11 +85,18 @@ class FakeStudio:
 
     def text(self, messages, schema=None, max_tokens=900):
         self.calls.append("text")
+        if schema is ca.JUDGE_SCHEMA:
+            self.calls.append("judge")
+            problems = self.judge.pop(0) if getattr(self, "judge", None) else []
+            return json.dumps({"ok": not problems, "problems": problems})
         if schema is ca.HOOK_SCHEMA:
             self.calls.append("hook")
             if "Edit this draft" in messages[-1]["content"] and getattr(self, "edited", None):
                 return json.dumps(self.edited)
-            return json.dumps(getattr(self, "hook", None) or HOOK)
+            if getattr(self, "hook", None):
+                return json.dumps(self.hook)
+            room = re.search(r"names the room as '([^']+)'", messages[-1]["content"]).group(1)
+            return json.dumps(dict(HOOK, hook=f"{room.capitalize()} chhota lagta hai?"))
         return json.dumps(self.brief)
 
     def image(self, prompt, width=1024, height=1280, reference=None):
@@ -641,7 +648,21 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual(ca.write_hook_tips(st, "Guest room", "Modern luxury", "x", [{"title": "a", "text": "b"}] * 3),
                          ca.HOOK_EXAMPLE)
         st.edited = dict(ca.HOOK_EXAMPLE, hook="Etna plain room?")
-        self.assertEqual(ca.write_hook_tips(st, "Guest room", "Modern luxury", "x", [{"title": "a", "text": "b"}] * 3), HOOK)
+        draft = dict(HOOK, hook="Guest room chhota lagta hai?")
+        self.assertEqual(ca.write_hook_tips(st, "Guest room", "Modern luxury", "x", [{"title": "a", "text": "b"}] * 3), draft)
+        # the hook must name its own room and no other (28 Dec 2026: "Drawing room" for a guest room)
+        self.assertTrue(ca.check_hook_tips(dict(HOOK, hook="Drawing room itna chhota hai?"), "Guest room"))
+        self.assertTrue(ca.check_hook_tips(dict(HOOK, hook="Bedroom aur kitchen dono chhote?"), "Bedroom"))
+        self.assertEqual(ca.check_hook_tips(dict(HOOK, hook="Guest bedroom chhota hai?"), "Guest room"), [])
+        # the designer review: a problem is fixed once, a second rejection means no hook_tips reel today
+        st = FakeStudio()
+        st.judge = [["tip 1 says the panel makes the room look smaller"]]
+        self.assertEqual(ca.write_hook_tips(st, "Guest room", "Modern luxury", "x", [{"title": "a", "text": "b"}] * 3), draft)
+        self.assertEqual(st.calls.count("judge"), 2)
+        st = FakeStudio()
+        st.judge = [["wrong room"], ["still wrong"]]
+        with self.assertRaisesRegex(ca.AgentError, "HOOK_TIPS_REJECTED_BY_REVIEW"):
+            ca.write_hook_tips(st, "Guest room", "Modern luxury", "x", [{"title": "a", "text": "b"}] * 3)
 
     def hook_day(self, studio=None, check=True):
         """A concept for 30 Dec 2026 (a hook_tips day, both slots free), built like the live agent does."""
@@ -661,10 +682,13 @@ class ContentAgentTests(unittest.TestCase):
             self.assertEqual(out["created"], ["auto-20261230"])
             spec = json.loads(spec_path.read_text(encoding="utf-8"))
             self.assertEqual(spec["reel_style"], "hook_tips")
-            self.assertEqual(spec["hook_tips"], HOOK)
+            ht = spec["hook_tips"]
+            self.assertEqual(ht["tips"], HOOK["tips"])
+            self.assertTrue(ht["hook"].endswith(" chhota lagta hai?"), ht["hook"])
+            self.assertEqual(ca.hook_room_issues(ht["hook"], spec["hero"]["eyebrow"].split(" · ")[1].capitalize()), [])
             self.assertNotIn("voice", spec)                       # VOICE_LIVE is off until the founder approves
             cap = spec["reel_caption"]
-            for line in [HOOK["hook"]] + [t["say"] for t in HOOK["tips"]] + ["+91 82879 00789", "Bio link",
+            for line in [ht["hook"]] + [t["say"] for t in HOOK["tips"]] + ["+91 82879 00789", "Bio link",
                                                                                "Design concept for inspiration."]:
                 self.assertIn(line, cap)
             self.assertEqual(json.loads((self.root / ca.LOG).read_text())["concepts"]["auto-20261230"]["hook_tips"], "made")
@@ -680,7 +704,7 @@ class ContentAgentTests(unittest.TestCase):
             frame = Path(self.tmp.name) / "first.png"
             subprocess.run(["ffmpeg", "-v", "error", "-i", str(out_dir / "reel.mp4"), "-frames:v", "1", str(frame)],
                            check=True)
-            self.assertTrue(review_kit.found(HOOK["hook"], review_kit.reel_band_text(frame, "hook")))
+            self.assertTrue(review_kit.found(ht["hook"], review_kit.reel_band_text(frame, "hook")))
         finally:
             build_kit.SECS = secs
 
@@ -728,8 +752,8 @@ class ContentAgentTests(unittest.TestCase):
         st2 = FakeStudio()
         self.assertEqual(ca.backfill_hook_tips(self.root, st2, now, log, lambda r, p: []), kit)
         spec = json.loads(spec_path.read_text())
-        self.assertEqual((spec["reel_style"], spec["hook_tips"]), ("hook_tips", HOOK))
-        self.assertIn(HOOK["hook"], spec["reel_caption"])
+        self.assertEqual((spec["reel_style"], spec["hook_tips"]["tips"]), ("hook_tips", HOOK["tips"]))
+        self.assertIn(spec["hook_tips"]["hook"], spec["reel_caption"])
         self.assertEqual(spec["caption"], classic["caption"])        # the carousel is untouched
         self.assertEqual(st2.calls.count("hook"), 2)                   # draft + designer edit
         self.assertEqual(log["concepts"][kit]["hook_tips"], "made")
@@ -742,7 +766,8 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual(res["kit"], "auto-20261230")
         self.assertEqual([c["VoiceId"] for c in polly.calls], ["Arjun"] * 5)
         self.assertEqual({(c["Engine"], c["LanguageCode"]) for c in polly.calls}, {("generative", "hi-IN")})
-        self.assertEqual(res["lines"][0], f"{HOOK['hook']} {vo.PROMISE_SAY}")
+        hook = json.loads(spec_path.read_text())["hook_tips"]["hook"]
+        self.assertEqual(res["lines"][0], f"{hook} {vo.PROMISE_SAY}")
         self.assertEqual(res["lines"][4], vo.CTA_SAY)
         sample = json.loads((self.root / "campaigns/r11/samples/auto-20261230/spec.json").read_text())
         starts, total = build_kit.hook_timeline(sample)

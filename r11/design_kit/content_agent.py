@@ -483,7 +483,31 @@ GENERIC = re.compile(r"(visual interest|sophisticat|ambian|elegan|aesthetic|\bet
 DO_IT = re.compile(r"(o|iye|ein|en)$", re.I)   # an on-screen tip ends in an instruction: lagao, rakho, chuno, lo
 
 
-def check_hook_tips(ht: dict) -> list[str]:
+# words a hook may use for each room; a hook must name its own room and no other (28 Dec 2026: "Drawing room"
+# for a guest room)
+ROOM_NAMES = {"Living room": ("living room", "living", "hall", "drawing room"), "Bedroom": ("master bedroom", "bedroom"),
+              "Kitchen": ("modular kitchen", "kitchen"), "Dining": ("dining area", "dining"),
+              "Kids room": ("kids room", "kids bedroom", "bachchon ka room"), "Wardrobe": ("wardrobe", "almirah"),
+              "Pooja unit": ("pooja unit", "pooja", "mandir"), "Home office": ("home office", "office", "study"),
+              "Balcony": ("balcony",), "Foyer": ("foyer", "entrance", "entry"), "TV wall": ("tv wall", "tv unit", "tv"),
+              "Guest room": ("guest room", "guest bedroom"), "Powder room": ("powder room", "washroom", "toilet"),
+              "Bar unit": ("bar unit", "bar")}
+
+
+def hook_room_issues(hook: str, label: str) -> list[str]:
+    own = ROOM_NAMES.get(label, (label.lower(),))
+    text = f" {hook.lower()} "
+    found_own = [n for n in own if re.search(rf"\b{re.escape(n)}\b", text)]
+    if not found_own:
+        return [f"hook must name the room: one of {', '.join(repr(n) for n in own)}"]
+    for n in found_own:
+        text = re.sub(rf"\b{re.escape(n)}\b", " ", text)
+    other = [n for lb, names in ROOM_NAMES.items() if lb != label for n in names
+             if n not in own and re.search(rf"\b{re.escape(n)}\b", text)]
+    return [f"hook names another room ({other[0]}); this reel is about the {label.lower()}"] if other else []
+
+
+def check_hook_tips(ht: dict, label: str | None = None) -> list[str]:
     issues = []
     fields = [("hook", ht.get("hook"))]
     tips = ht.get("tips")
@@ -505,6 +529,8 @@ def check_hook_tips(ht: dict) -> list[str]:
     hook = str(ht.get("hook") or "").strip()
     if not hook.endswith("?") or len(hook.split()) < 3:
         issues.append("hook must be a question of at least 3 words ending with '?'")
+    if label:
+        issues += hook_room_issues(hook, label)
     for key, v in fields:
         v = str(v or "").strip().rstrip(".!")
         if GENERIC.search(v):
@@ -539,8 +565,9 @@ def write_hook_tips(studio, label: str, style: str, problem: str, details: list[
              "  text: 10-34 chars, shown on screen, an instruction of 3+ words ending in a verb (lagao, rakho, chuno, "
              "lo, banao).\n"
              "  say: 15-90 chars, the same tip as one spoken sentence plus the practical reason it helps.\n"
-             f"- hook: 10-30 chars, a question of 3+ words about the {label.lower()} problem that these three tips "
-             "together solve, so a homeowner stops scrolling. It must fit the tips (not a problem they do not solve).\n"
+             f"- hook: 10-30 chars, a question of 3+ words that names the room as '{ROOM_NAMES.get(label, (label.lower(),))[0]}' "
+             "(no other room) and asks about the problem these three tips together solve, so a homeowner stops "
+             "scrolling. It must fit the tips (not a problem they do not solve).\n"
              f"Example for a guest room with a fluted panel, a table lamp and a bed frame: "
              f"{json.dumps(HOOK_EXAMPLE, ensure_ascii=False)}")
     user = (f"The reel shows a {style} {label.lower()} design concept. A common problem in this room: {problem}\n"
@@ -549,7 +576,7 @@ def write_hook_tips(studio, label: str, style: str, problem: str, details: list[
     best = None
     for attempt in range(3):
         ht = parse_json(studio.text(messages, HOOK_SCHEMA, max_tokens=500))
-        issues = check_hook_tips(ht)
+        issues = check_hook_tips(ht, label)
         if not issues:
             best = ht
             break
@@ -558,20 +585,55 @@ def write_hook_tips(studio, label: str, style: str, problem: str, details: list[
                                     + "; ".join(issues)}]
     if best is None:
         raise AgentError("HOOK_TIPS_INVALID:" + "; ".join(issues)[:200])
-    edit_msgs = [{"role": "system", "content": system}, {"role": "user", "content": (
-        f"Edit this draft for a reel about a {style} {label.lower()}: {json.dumps(best, ensure_ascii=False)}\n"
-        f"The three details shown are:\n{shown}\n"
-        "As the senior designer, make every tip more specific and useful (placement, material, colour or size, and "
-        "the real benefit), make the hook a sharper question that the tips answer, and fix any spelling to natural "
-        f"Delhi Hinglish. Keep the same JSON shape and each tip about the same detail.\n{rules}")}]
-    try:
-        edited = parse_json(studio.text(edit_msgs, HOOK_SCHEMA, max_tokens=500))
-        if not check_hook_tips(edited):
-            best = edited
-    except AgentError:   # the draft already passed: keep it
-        pass
+
+    def rewrite(task: str, draft: dict):
+        msgs = [{"role": "system", "content": system}, {"role": "user", "content": (
+            f"{task}\nDraft for a reel about a {style} {label.lower()}: {json.dumps(draft, ensure_ascii=False)}\n"
+            f"The three details shown are:\n{shown}\nKeep the same JSON shape and each tip about the same detail.\n"
+            f"{rules}")}]
+        try:
+            out = parse_json(studio.text(msgs, HOOK_SCHEMA, max_tokens=500))
+        except AgentError:
+            return None
+        return None if check_hook_tips(out, label) else out
+
+    best = rewrite("Edit this draft as the senior designer: make every tip more specific and useful (placement, "
+                   "material, colour or size, and the real benefit), make the hook a sharper question that the tips "
+                   "answer, and fix any spelling to natural Delhi Hinglish.", best) or best
+    problems = judge_hook_tips(studio, label, style, shown, best)
+    if problems:
+        fixed = rewrite("A senior designer reviewed this draft and found these problems; rewrite it so none is left: "
+                        + "; ".join(problems), best)
+        if fixed is None or judge_hook_tips(studio, label, style, shown, fixed):
+            raise AgentError("HOOK_TIPS_REJECTED_BY_REVIEW:" + "; ".join(problems)[:200])
+        best = fixed
     return {"hook": best["hook"].strip(),
             "tips": [{"text": t["text"].strip(), "say": t["say"].strip()} for t in best["tips"]]}
+
+
+JUDGE_SCHEMA = {"type": "object", "properties": {
+    "ok": {"type": "boolean"}, "problems": {"type": "array", "items": {"type": "string"}}}, "required": ["ok", "problems"]}
+
+
+def judge_hook_tips(studio, label: str, style: str, shown: str, ht: dict) -> list[str]:
+    """A strict review of the reel text before it can be posted unattended; returns the problems found."""
+    v = parse_json(studio.text([
+        {"role": "system", "content": "You are a strict senior interior designer and Hinglish editor in Delhi NCR. You "
+                                      "approve Instagram reel text before it is posted with no human check. Return JSON only."},
+        {"role": "user", "content": (
+            f"Reel about a {style} {label.lower()} design. Shot by shot it shows these details:\n{shown}\n"
+            f"Text: {json.dumps(ht, ensure_ascii=False)}\n"
+            "Check every point and list each problem you find:\n"
+            "1. each tip's reason (say) is correct, practical design advice and a real benefit, never a drawback "
+            "(e.g. that the room looks smaller, darker or more cluttered) and nothing exaggerated or untrue;\n"
+            "2. each tip is about its detail, in order;\n"
+            f"3. the hook is about the {label.lower()} (no other room) and the three tips answer it;\n"
+            "4. natural, correctly spelt Delhi Hinglish with correct grammar (e.g. gender: 'panel lagta hai', "
+            "'lamp deta hai').\n"
+            'Reply {"ok": true, "problems": []} only if there is no problem at all; otherwise '
+            '{"ok": false, "problems": ["..."]}.')}], JUDGE_SCHEMA, max_tokens=400))
+    problems = [str(p) for p in v.get("problems") or [] if str(p).strip()]
+    return [] if v.get("ok") is True and not problems else (problems or ["not approved"])
 
 
 def tags_line(caption: str) -> str:
