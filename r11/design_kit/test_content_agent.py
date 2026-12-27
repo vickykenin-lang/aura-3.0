@@ -83,7 +83,7 @@ class FakeStudio:
         build_kit.cover(src, (1024, 1280)).save(buf, "JPEG", quality=92)
         self.img = buf.getvalue()
 
-    def text(self, messages, schema=None, max_tokens=900):
+    def text(self, messages, schema=None, max_tokens=900, temperature=0.8):
         self.calls.append("text")
         if schema is ca.JUDGE_SCHEMA:
             self.calls.append("judge")

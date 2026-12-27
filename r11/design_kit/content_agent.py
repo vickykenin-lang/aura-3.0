@@ -270,8 +270,8 @@ class Studio:
         except urllib.error.URLError:
             raise AgentError("STUDIO_NETWORK") from None
 
-    def text(self, messages, schema=None, max_tokens=900) -> str:
-        body = {"messages": messages, "max_tokens": max_tokens, "temperature": 0.8}
+    def text(self, messages, schema=None, max_tokens=900, temperature=0.8) -> str:
+        body = {"messages": messages, "max_tokens": max_tokens, "temperature": temperature}
         if schema:
             body["json_schema"] = schema
         return self._post("/text", body)["text"]
@@ -472,7 +472,7 @@ HOOK_SCHEMA = {"type": "object", "properties": {
     "tips": {"type": "array", "items": {"type": "object", "properties": {
         "text": {"type": "string"}, "say": {"type": "string"}}, "required": ["text", "say"]}}},
     "required": ["hook", "tips"]}
-HOOK_LIMITS = {"hook": (12, 40), "text": (10, 34), "say": (15, 90)}   # a 40-char hook is 2 lines at 72 px
+HOOK_LIMITS = {"hook": (12, 40), "text": (10, 34), "say": (15, 100)}   # a 40-char hook is 2 lines at 72 px
 # no promises the studio cannot stand behind: luck, health, money and Vastu wait for the founder-approved
 # content bank (Phase 2)
 CLAIMS = re.compile(r"\b(guarantee\w*|pakka|sure.?shot|100|sasta|sasti|cheap\w*|budget|kharcha|paisa|paise|"
@@ -579,10 +579,11 @@ def write_hook_tips(studio, label: str, style: str, problem: str, details: list[
     rules = ("Rules (character limits are hard limits):\n"
              "- tips: exactly 3, in the order of the details, tip i about detail i, each a concrete design move a "
              "homeowner can copy: what, where, and which material, colour or size.\n"
-             "  text: 10-34 chars, shown on screen, an instruction of 3+ words ending in a verb (lagao, rakho, chuno, "
-             "lo, banao).\n"
-             "  say: 15-90 chars, the same tip as one spoken sentence plus the practical reason it helps.\n"
-             f"- hook: 12-40 chars (4 to 7 words), a question that names the room as '{ROOM_NAMES.get(label, (label.lower(),))[0]}' "
+             "  text: 3 to 6 words (at most 34 characters), shown on screen, an instruction ending in a verb "
+             "(lagao, rakho, chuno, lo, banao).\n"
+             "  say: 8 to 14 words (at most 100 characters), the same tip as one short spoken sentence plus the "
+             "practical reason it helps.\n"
+             f"- hook: 4 to 7 words (at most 40 characters), a question that names the room as '{ROOM_NAMES.get(label, (label.lower(),))[0]}' "
              "(no other room) and asks about the problem these three tips together solve, so a homeowner stops "
              "scrolling. It must fit the tips (not a problem they do not solve).\n"
              f"Example for a guest room with a fluted panel, a table lamp and a bed frame: "
@@ -592,7 +593,7 @@ def write_hook_tips(studio, label: str, style: str, problem: str, details: list[
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     best = None
     for attempt in range(3):
-        raw = studio.text(messages, HOOK_SCHEMA, max_tokens=600)
+        raw = studio.text(messages, HOOK_SCHEMA, max_tokens=600, temperature=0.4)
         ht = tidy_hook_tips(parse_json(raw))
         issues = check_hook_tips(ht, label)
         if not issues:
@@ -610,7 +611,7 @@ def write_hook_tips(studio, label: str, style: str, problem: str, details: list[
             f"The three details shown are:\n{shown}\nKeep the same JSON shape and each tip about the same detail.\n"
             f"{rules}")}]
         try:
-            out = tidy_hook_tips(parse_json(studio.text(msgs, HOOK_SCHEMA, max_tokens=600)))
+            out = tidy_hook_tips(parse_json(studio.text(msgs, HOOK_SCHEMA, max_tokens=600, temperature=0.4)))
         except AgentError:
             return None
         return None if check_hook_tips(out, label) else out
@@ -649,7 +650,7 @@ def judge_hook_tips(studio, label: str, style: str, shown: str, ht: dict) -> lis
             "4. natural, correctly spelt Delhi Hinglish with correct grammar (e.g. gender: 'panel lagta hai', "
             "'lamp deta hai').\n"
             'Reply {"ok": true, "problems": []} only if there is no problem at all; otherwise '
-            '{"ok": false, "problems": ["..."]}.')}], JUDGE_SCHEMA, max_tokens=400))
+            '{"ok": false, "problems": ["..."]}.')}], JUDGE_SCHEMA, max_tokens=400, temperature=0.1))
     problems = [str(p) for p in v.get("problems") or [] if str(p).strip()]
     return [] if v.get("ok") is True and not problems else (problems or ["not approved"])
 

@@ -1646,9 +1646,7 @@
     "at": "2026-12-11T23:52:22Z",
     "error": "STUDIO_EDIT_CAP_LOW:2 left"
   },
-  "hook_tips_tried": [
-    "auto-20261228"
-  ],
+  "hook_tips_tried": [],
   "hook_tips_later": {
     "at": "2026-12-26T23:55:13Z",
     "error": "STUDIO_429:daily_cap_reached:"

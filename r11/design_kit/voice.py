@@ -18,7 +18,7 @@ from pathlib import Path
 
 VOICE = {"engine": "generative", "voice_id": "Arjun", "language": "hi-IN", "format": "mp3", "rate": "24000"}
 VOICE_LIVE = False
-MAX_LINE_SECS = 5.5        # a longer line cannot sit on its shot; the reel then goes out text-only
+MAX_LINE_SECS = 7.0        # a longer line makes a slow shot; the reel then goes out text-only
 PROMISE_SAY = "Ye teen cheezein note kar lo."
 CTA_SAY = "Aisa design apne ghar mein chahiye? WhatsApp par message karo."
 

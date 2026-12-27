@@ -707,7 +707,7 @@ def hook_timeline(spec: dict) -> tuple[list[float], float]:
     if voice:
         said = [ln["seconds"] for ln in voice["lines"]]
         for i in range(4):
-            durs[i] = min(max(durs[i] - 0.3, said[i] + 0.3), 5.8)
+            durs[i] = max(durs[i] - 0.3, said[i] + 0.3)          # a line never runs into the next shot's
         end = max(HOOK_END, said[4] + 0.45 - durs[4])
     starts = [0.0]
     for d in durs:
