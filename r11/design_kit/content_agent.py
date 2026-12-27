@@ -642,14 +642,15 @@ def judge_hook_tips(studio, label: str, style: str, shown: str, ht: dict) -> lis
         {"role": "user", "content": (
             f"Reel about a {style} {label.lower()} design. Shot by shot it shows these details:\n{shown}\n"
             f"Text: {json.dumps(ht, ensure_ascii=False)}\n"
-            "Check every point and list each problem you find:\n"
+            "Check every point. List only problems that would make the post wrong, misleading or embarrassing; "
+            "do not list style preferences or wording that is already fine:\n"
             "1. each tip's reason (say) is correct, practical design advice and a real benefit, never a drawback "
             "(e.g. that the room looks smaller, darker or more cluttered) and nothing exaggerated or untrue;\n"
             "2. each tip is about its detail, in order;\n"
             f"3. the hook is about the {label.lower()} (no other room) and the three tips answer it;\n"
             "4. natural, correctly spelt Delhi Hinglish with correct grammar (e.g. gender: 'panel lagta hai', "
             "'lamp deta hai').\n"
-            'Reply {"ok": true, "problems": []} only if there is no problem at all; otherwise '
+            'Reply {"ok": true, "problems": []} if there is no such problem; otherwise '
             '{"ok": false, "problems": ["..."]}.')}], JUDGE_SCHEMA, max_tokens=400, temperature=0.1))
     problems = [str(p) for p in v.get("problems") or [] if str(p).strip()]
     return [] if v.get("ok") is True and not problems else (problems or ["not approved"])
