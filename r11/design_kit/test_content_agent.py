@@ -618,6 +618,7 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual((self.root / ca.SCHEDULE).read_text(), sched_before)   # nothing scheduled
 
     # ---------- hook_tips reel (founder, 26 Dec 2026) ----------
+    @mock.patch.object(ca, "HOOK_TIPS_ON", True)
     def test_c10a_hook_tips_alternate_with_360_from_28_dec(self):
         from datetime import date
         before = [ca.formats_for(date(2026, 12, 20) + timedelta(days=k))[1] for k in range(8)]
@@ -628,6 +629,15 @@ class ContentAgentTests(unittest.TestCase):
         self.assertTrue(all((a == "hook_tips") != (b == "hook_tips") for a, b in zip(reels, reels[1:])))
         self.assertEqual(ca.formats_for(date(2026, 12, 28))[1], "hook_tips")
 
+    def test_c10g_hook_tips_paused_gives_classic_reels(self):
+        from datetime import date
+        self.assertFalse(ca.HOOK_TIPS_ON)
+        reels = [ca.formats_for(date(2026, 12, 28) + timedelta(days=k))[1] for k in range(8)]
+        self.assertNotIn("hook_tips", reels)
+        self.assertEqual(reels[0::2], ["detail_tour", "pan", "detail_tour", "pan"])
+        self.assertEqual(set(reels[1::2]), {"room_360"})
+
+    @mock.patch.object(ca, "HOOK_TIPS_ON", True)
     def test_c10b_hook_tips_rules(self):
         self.assertEqual(ca.check_hook_tips(HOOK), [])
         bad = [dict(HOOK, hook="Sirf 2 lakh mein naya ghar?"), dict(HOOK, hook="Vastu ke hisaab se ghar?"),
@@ -678,6 +688,7 @@ class ContentAgentTests(unittest.TestCase):
         out = ca.run(self.root, st, now, ca.render_check, reel_check=ca.reel_check if check else None)
         return st, out, self.root / ca.SPECS / "auto-20261230.json"
 
+    @mock.patch.object(ca, "HOOK_TIPS_ON", True)
     def test_c10c_hook_tips_concept_builds_reads_back_and_passes_review(self):
         secs = build_kit.SECS
         build_kit.SECS = 4.0          # short reel keeps the test fast; the shots keep their proportions
@@ -712,6 +723,7 @@ class ContentAgentTests(unittest.TestCase):
         finally:
             build_kit.SECS = secs
 
+    @mock.patch.object(ca, "HOOK_TIPS_ON", True)
     def test_c10d_bad_hook_text_falls_back_to_classic_reel(self):
         st = FakeStudio()
         st.hook = dict(HOOK, hook="Sirf 2 lakh mein naya ghar?")
@@ -731,6 +743,7 @@ class ContentAgentTests(unittest.TestCase):
             st2, out, spec_path = self.hook_day(st2)
         self.assertEqual(json.loads(spec_path.read_text())["reel_style"], "detail_tour")
 
+    @mock.patch.object(ca, "HOOK_TIPS_ON", True)
     def test_c10e_existing_kit_gets_hook_tips_before_its_reel(self):
         st, out, spec_path = self.hook_day(check=False)
         kit = "auto-20261230"
@@ -768,6 +781,7 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual(st2.calls.count("hook"), 2)                   # draft + designer edit
         self.assertEqual(log["concepts"][kit]["hook_tips"], "made")
 
+    @mock.patch.object(ca, "HOOK_TIPS_ON", True)
     def test_c10f_voice_sample_and_timing(self):
         import voice as vo
         st, out, spec_path = self.hook_day(check=False)

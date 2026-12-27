@@ -1007,6 +1007,8 @@ DRAWING_FORMATS = False
 # second, quick cuts, 3 practical tips, WhatsApp early). Old and new formats alternate day by day, so two weeks
 # of views, saves and shares can show which one works.
 HOOK_TIPS_FROM = date(2026, 12, 28)
+HOOK_TIPS_ON = False   # founder, 27 Dec 2026: the hook_tips reel did not convince; paused (classic reel on
+#                        those days) until the new formats (before/after, "5 options") are approved
 
 
 def formats_for(day: date) -> tuple[str, str]:
@@ -1014,7 +1016,7 @@ def formats_for(day: date) -> tuple[str, str]:
     other day the reel is the 360 view of the room (founder, 6 Dec 2026), in between the hook_tips reel
     (before HOOK_TIPS_FROM: detail tour or pan)."""
     n = (day - date(2026, 1, 1)).days
-    reel = "room_360" if n % 2 == 0 else ("hook_tips" if day >= HOOK_TIPS_FROM
+    reel = "room_360" if n % 2 == 0 else ("hook_tips" if HOOK_TIPS_ON and day >= HOOK_TIPS_FROM
                                          else ("detail_tour", "pan")[(n // 2) % 2])
     if not DRAWING_FORMATS:
         return "hero", reel

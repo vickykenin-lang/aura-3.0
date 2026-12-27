@@ -191,7 +191,7 @@ class ReelAudioTests(unittest.TestCase):
                 continue
             self.assertGreaterEqual(build_kit.reel_seconds(style), 12, style)
             self.assertLessEqual(build_kit.reel_seconds(style), 20, style)
-        self.assertEqual(build_kit.reel_seconds("room_360"), 19.0)
+        self.assertEqual(build_kit.reel_seconds("room_360"), 16.9)
         a = music.render("r11-kit-auto-20261207", 19.0)
         self.assertEqual(a.shape, (int(19.0 * music.SR), 2))
         # music plays through the reel, not only at the start: every 2 s window has sound until the fade

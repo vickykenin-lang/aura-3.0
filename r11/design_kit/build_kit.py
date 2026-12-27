@@ -26,14 +26,15 @@ RW, RH, FPS = 1080, 1920, 30   # reel (9:16)
 # Reel length per style (founder, 6 Dec 2026: "reel ki length badao"; was 8 s). Each style's motion is
 # written for DESIGN_SECS and played over the reel's length; SECS, when set (tests), overrides the length.
 # hook_tips (founder, 26 Dec 2026): ~10 s, length set by hook_timeline (longer when a voiceover is on).
-REEL_SECS = {"pan": 14.0, "detail_tour": 16.0, "room_360": 19.0, "sketch_reveal": 12.0}
-DESIGN_SECS = {"pan": 14.0, "detail_tour": 16.0, "room_360": 19.0, "sketch_reveal": 8.0}
+# End card (founder, 27 Dec 2026: the 3.5-4 s static end card lost viewers): 1.5 s after the last shot.
+REEL_SECS = {"pan": 12.1, "detail_tour": 14.1, "room_360": 16.9, "sketch_reveal": 12.0}
+DESIGN_SECS = {"pan": 12.1, "detail_tour": 14.1, "room_360": 16.9, "sketch_reveal": 8.0}
 SECS = None
 SS = 2                     # supersampling for vector drawing
 SLIDES = 5
-BUILDER_VERSION = 5   # bump when output changes, so committed kits are rebuilt (2: music, 3: open reel text, 4: six music genres,
+BUILDER_VERSION = 6   # bump when output changes, so committed kits are rebuilt (2: music, 3: open reel text, 4: six music genres,
 #                       5: longer reels, 360 reel, Indian raga music; the hook_tips reel was added without a bump:
-#                       the other styles' output did not change)
+#                       the other styles' output did not change; 6: 1.5 s end card)
 
 IVORY = (250, 247, 242)
 CHAR = (31, 41, 55)
