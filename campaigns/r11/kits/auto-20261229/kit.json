@@ -2,8 +2,8 @@
   "kit_id": "r11-kit-auto-20261229",
   "status": "AUTO_GENERATED",
   "publishing": false,
-  "builder_version": 5,
-  "built_at": "2026-12-27T01:58:55Z",
+  "builder_version": 6,
+  "built_at": "2026-12-27T15:08:33Z",
   "spec": "auto-20261229.json",
   "spec_sha256": "4d299a49a1fa13ffd4e49f3f47780193bc6ec643538947f36adb66f6d4865097",
   "source": {
@@ -86,9 +86,9 @@
       "kind": "reel",
       "width": 1080,
       "height": 1920,
-      "seconds": 19.0,
-      "sha256": "7985db188c29447f68cf0e64dac806ab7ac9aacbef21011bb8ab88a06a0f3f77",
-      "bytes": 9385806
+      "seconds": 16.9,
+      "sha256": "02bcd010a0a085a9fdb30fbc8f1c16fc254cc4284566ac83067d0f3975e4de17",
+      "bytes": 9332538
     },
     {
       "file": "reel_caption.txt",
