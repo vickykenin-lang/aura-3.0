@@ -575,6 +575,15 @@
       "published_at": "2026-12-27T01:48:24Z",
       "caption_sha256": "4938a716d9af285855848582168ba39fad3fe66d275edb898d6a8561bcb3b0f1",
       "permalink": "https://www.instagram.com/reel/DhbyKa9TJwr/"
+    },
+    "20261227-pm-carousel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261227",
+      "format": "carousel",
+      "media_id": "18119459759131436",
+      "published_at": "2026-12-27T13:48:17Z",
+      "caption_sha256": "fcdf6eaf20113cfd86e46217bafd0cdbcaa0f3fc8a921a8ce5e62d8fd7854bda",
+      "permalink": "https://www.instagram.com/p/DhdElYXlYOi/"
     }
   }
 }
