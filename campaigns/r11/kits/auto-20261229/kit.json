@@ -3,9 +3,9 @@
   "status": "AUTO_GENERATED",
   "publishing": false,
   "builder_version": 6,
-  "built_at": "2026-12-27T15:08:33Z",
+  "built_at": "2026-12-28T19:11:13Z",
   "spec": "auto-20261229.json",
-  "spec_sha256": "4d299a49a1fa13ffd4e49f3f47780193bc6ec643538947f36adb66f6d4865097",
+  "spec_sha256": "aabe884f38101f8710ff7d6c78b2506f6dfc98323df489eb148fef1871613b95",
   "source": {
     "path": "campaigns/r11/concepts/auto-20261229.jpg",
     "sha256": "d632bbf18090cd22ece2de3f535cc04427171b580dedbe12fb6359322c16d0c3",
@@ -86,15 +86,116 @@
       "kind": "reel",
       "width": 1080,
       "height": 1920,
-      "seconds": 16.9,
-      "sha256": "02bcd010a0a085a9fdb30fbc8f1c16fc254cc4284566ac83067d0f3975e4de17",
-      "bytes": 9332538
+      "seconds": 21.35,
+      "ocr_frames": [
+        {
+          "t": 1.2,
+          "texts": [
+            "Aapka bedroom kaunsa?",
+            "5 style, comment karo 1 se 5"
+          ],
+          "box": [
+            40,
+            300,
+            1040,
+            1130
+          ],
+          "phone": false
+        },
+        {
+          "t": 4.05,
+          "texts": [
+            "Modern luxury",
+            "Velvet + Brass"
+          ],
+          "box": [
+            40,
+            960,
+            1040,
+            1545
+          ],
+          "phone": true
+        },
+        {
+          "t": 7.05,
+          "texts": [
+            "Contemporary",
+            "Sheer curtain + Cane weave"
+          ],
+          "box": [
+            40,
+            960,
+            1040,
+            1545
+          ],
+          "phone": true
+        },
+        {
+          "t": 10.05,
+          "texts": [
+            "Vibrant",
+            "Sheer curtain + Wool rug"
+          ],
+          "box": [
+            40,
+            960,
+            1040,
+            1545
+          ],
+          "phone": true
+        },
+        {
+          "t": 13.05,
+          "texts": [
+            "Quiet luxury",
+            "Travertine + Wood flooring"
+          ],
+          "box": [
+            40,
+            960,
+            1040,
+            1545
+          ],
+          "phone": true
+        },
+        {
+          "t": 16.05,
+          "texts": [
+            "High-end",
+            "Sheer curtain + Walnut wood"
+          ],
+          "box": [
+            40,
+            960,
+            1040,
+            1545
+          ],
+          "phone": true
+        },
+        {
+          "t": 18.93,
+          "texts": [
+            "Kaunsa pasand?",
+            "Comment karo 1 se 5"
+          ],
+          "box": [
+            40,
+            200,
+            1040,
+            420
+          ],
+          "phone": false
+        }
+      ],
+      "voice": false,
+      "sha256": "f61c3057da1fbfef66e343d348c42026f6f898a6867544e4ede35bd3563e552f",
+      "bytes": 11773206
     },
     {
       "file": "reel_caption.txt",
       "kind": "reel_caption",
-      "sha256": "49449830c4ed1f6fffca74290d32bbd5de9c9bd44442b5553f3316077a6e7ea1",
-      "bytes": 272
+      "sha256": "ca2ec97d45baa7d9b9409dd9ed1ccfd666fe9973a9e0b91f30a6966b4845482c",
+      "bytes": 460
     },
     {
       "file": "caption.txt",

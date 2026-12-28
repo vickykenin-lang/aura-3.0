@@ -22,7 +22,7 @@
   "schema_version": 1,
   "template": "auto_v1",
   "cover": "hero",
-  "reel_style": "room_360",
+  "reel_style": "options",
   "kit_id": "r11-kit-auto-20261229",
   "status": "AUTO_GENERATED",
   "publishing": false,
@@ -205,6 +205,78 @@
       ]
     }
   },
-  "reel_caption": "Powder Oasis ✨ Biophilic escape in the city\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #BiophilicDesign #PowderRoom #DelhiNCRHomes",
-  "caption": "Powder Oasis ✨\n\nBring the outdoors in! Use plants to purify the air and uplift the mood in your powder room\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #BiophilicDesign #PowderRoom #DelhiNCRHomes"
+  "reel_caption": "Aapka bedroom kaunsa? 1 se 5 comment karo 👇\n\n1. Modern luxury: Velvet + Brass\n2. Contemporary: Sheer curtain + Cane weave\n3. Vibrant: Sheer curtain + Wool rug\n4. Quiet luxury: Travertine + Wood flooring\n5. High-end: Sheer curtain + Walnut wood\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #InteriorDesign #BedroomDesign",
+  "caption": "Powder Oasis ✨\n\nBring the outdoors in! Use plants to purify the air and uplift the mood in your powder room\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #BiophilicDesign #PowderRoom #DelhiNCRHomes",
+  "format_reel": {
+    "kind": "options",
+    "images": [
+      {
+        "path": "campaigns/r11/concepts/auto-20261228.jpg",
+        "sha256": "71b5f095375a2eeb89f6bfa2b6ef9d5ac5f4f82b43fe66f4869452ac07fce47c"
+      },
+      {
+        "path": "campaigns/r11/concepts/auto-20261227.jpg",
+        "sha256": "c19ff8b3276f61ed78b5bcfe42aa718da136a9a921405250e1ff75d30065a66b"
+      },
+      {
+        "path": "campaigns/r11/concepts/auto-20261218.jpg",
+        "sha256": "b41ef586a5e4a4f9a1e057927466918eb69ec296b0fd29d0412ae8fb349f343b"
+      },
+      {
+        "path": "campaigns/r11/concepts/auto-20261214.jpg",
+        "sha256": "6c1bc22c53580a1c79beba8b65b9b58f0a7458c686e30f7fd01395d8ca4b5851"
+      },
+      {
+        "path": "campaigns/r11/concepts/auto-20261209.jpg",
+        "sha256": "e0e485aa22fb5c03546271c1532b69c60099a71ee16760685445599c692158c2"
+      }
+    ],
+    "hook": {
+      "eyebrow": "5 options",
+      "title": "Aapka bedroom kaunsa?",
+      "sub": "5 style, comment karo 1 se 5",
+      "images": [
+        1,
+        3,
+        0
+      ]
+    },
+    "items": [
+      {
+        "image": 0,
+        "tag": "Style 1",
+        "title": "Modern luxury",
+        "sub": "Velvet + Brass"
+      },
+      {
+        "image": 1,
+        "tag": "Style 2",
+        "title": "Contemporary",
+        "sub": "Sheer curtain + Cane weave"
+      },
+      {
+        "image": 2,
+        "tag": "Style 3",
+        "title": "Vibrant",
+        "sub": "Sheer curtain + Wool rug"
+      },
+      {
+        "image": 3,
+        "tag": "Style 4",
+        "title": "Quiet luxury",
+        "sub": "Travertine + Wood flooring"
+      },
+      {
+        "image": 4,
+        "tag": "Style 5",
+        "title": "High-end",
+        "sub": "Sheer curtain + Walnut wood"
+      }
+    ],
+    "ask": {
+      "grid": true,
+      "title": "Kaunsa pasand?",
+      "sub": "Comment karo 1 se 5"
+    }
+  }
 }

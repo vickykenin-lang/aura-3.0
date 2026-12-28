@@ -1312,7 +1312,19 @@
           }
         }
       ],
-      "views": "made"
+      "views": "made",
+      "reel_format": {
+        "kind": "options",
+        "key": "Bedroom",
+        "images": [
+          "campaigns/r11/concepts/auto-20261228.jpg",
+          "campaigns/r11/concepts/auto-20261227.jpg",
+          "campaigns/r11/concepts/auto-20261218.jpg",
+          "campaigns/r11/concepts/auto-20261214.jpg",
+          "campaigns/r11/concepts/auto-20261209.jpg"
+        ],
+        "status": "made"
+      }
     },
     "auto-20261230": {
       "created_at": "2026-12-28T01:56:30Z",
@@ -1379,12 +1391,6 @@
     }
   },
   "events": [
-    {
-      "at": "2026-12-08T02:51:38Z",
-      "day": "2026-12-10",
-      "result": "created",
-      "kit": "auto-20261210"
-    },
     {
       "at": "2026-12-09T01:53:22Z",
       "day": "2026-12-11",
@@ -1729,6 +1735,11 @@
       "day": "2026-12-30",
       "result": "created",
       "kit": "auto-20261230"
+    },
+    {
+      "at": "2026-12-28T19:08:42Z",
+      "result": "format_added",
+      "kit": "auto-20261229"
     }
   ],
   "views_tried": [
@@ -1751,5 +1762,8 @@
   "hook_tips_later": {
     "at": "2026-12-26T23:55:13Z",
     "error": "STUDIO_429:daily_cap_reached:"
-  }
+  },
+  "formats_tried": [
+    "auto-20261229"
+  ]
 }
