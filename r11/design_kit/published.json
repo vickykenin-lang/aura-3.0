@@ -584,6 +584,15 @@
       "published_at": "2026-12-27T13:48:17Z",
       "caption_sha256": "fcdf6eaf20113cfd86e46217bafd0cdbcaa0f3fc8a921a8ce5e62d8fd7854bda",
       "permalink": "https://www.instagram.com/p/DhdElYXlYOi/"
+    },
+    "20261228-am-reel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261228",
+      "format": "reel",
+      "media_id": "18497676220129417",
+      "published_at": "2026-12-28T01:48:20Z",
+      "caption_sha256": "7305d6191a1d603186373ffc08729347091c31dbb4cc30a7241a2086185ba0c5",
+      "permalink": "https://www.instagram.com/reel/DheW8yWBBOn/"
     }
   }
 }
