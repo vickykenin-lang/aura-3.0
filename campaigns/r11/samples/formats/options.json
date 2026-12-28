@@ -185,36 +185,32 @@
       ]
     }
   },
-  "reel_caption": "Aapka bedroom kaunsa? 1 se 5 comment karo 👇\n\n1. Modern luxury: Velvet + Brass\n2. Contemporary: Sheer curtain + Cane weave\n3. Vibrant: Sheer curtain + Wool rug\n4. Quiet luxury: Travertine + Wood flooring\n5. High-end: Sheer curtain + Walnut wood\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #InteriorDesign #BedroomDesign",
+  "reel_caption": "Aapka dining kaunsa? 1 se 4 comment karo 👇\n\n1. Indian contemporary: Terrazzo + Jute\n2. Modern luxury: Marble + Textured plaster\n3. Contemporary: Ceramic tile + Textured plaster\n4. Warm modern: Walnut wood + Sheer curtain\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #InteriorDesign #DiningDesign",
   "caption": "The Bar ✨\n\nIvory and taupe ka combination dekh kar mazaa aa gaya! Apne bar unit ke saath ivory rug zarur daalein\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #QuietLuxuryLiving #StoneAndTaupe #DelhiNCRHomes",
   "format_reel": {
     "kind": "options",
     "images": [
       {
-        "path": "campaigns/r11/concepts/auto-20261228.jpg",
-        "sha256": "71b5f095375a2eeb89f6bfa2b6ef9d5ac5f4f82b43fe66f4869452ac07fce47c"
+        "path": "campaigns/r11/concepts/auto-20261220.jpg",
+        "sha256": "086ae705e2a2e2d1375cd2530d8c966794d35728f40aa443b23abad9424b39c1"
       },
       {
-        "path": "campaigns/r11/concepts/auto-20261227.jpg",
-        "sha256": "c19ff8b3276f61ed78b5bcfe42aa718da136a9a921405250e1ff75d30065a66b"
+        "path": "campaigns/r11/concepts/auto-20261215.jpg",
+        "sha256": "159caddefa0231aec6bb097a180609f981cd61ad0dddc336b733c24166af9fdd"
       },
       {
-        "path": "campaigns/r11/concepts/auto-20261218.jpg",
-        "sha256": "b41ef586a5e4a4f9a1e057927466918eb69ec296b0fd29d0412ae8fb349f343b"
+        "path": "campaigns/r11/concepts/auto-20261206.jpg",
+        "sha256": "8e1a4373c0a2c558bfc21a3583ba6d4af4cf390332937fbccc29f9ebbf78af62"
       },
       {
-        "path": "campaigns/r11/concepts/auto-20261214.jpg",
-        "sha256": "6c1bc22c53580a1c79beba8b65b9b58f0a7458c686e30f7fd01395d8ca4b5851"
-      },
-      {
-        "path": "campaigns/r11/concepts/auto-20261209.jpg",
-        "sha256": "e0e485aa22fb5c03546271c1532b69c60099a71ee16760685445599c692158c2"
+        "path": "campaigns/r11/concepts/auto-20261124.jpg",
+        "sha256": "98148e1da587be07dfcbf966e9bd7680aad674e41ac367ed882eeffcadcbf314"
       }
     ],
     "hook": {
-      "eyebrow": "5 options",
-      "title": "Aapka bedroom kaunsa?",
-      "sub": "5 style, comment karo 1 se 5",
+      "eyebrow": "4 options",
+      "title": "Aapka dining kaunsa?",
+      "sub": "4 style, comment karo 1 se 4",
       "images": [
         1,
         3,
@@ -225,38 +221,32 @@
       {
         "image": 0,
         "tag": "Style 1",
-        "title": "Modern luxury",
-        "sub": "Velvet + Brass"
+        "title": "Indian contemporary",
+        "sub": "Terrazzo + Jute"
       },
       {
         "image": 1,
         "tag": "Style 2",
-        "title": "Contemporary",
-        "sub": "Sheer curtain + Cane weave"
+        "title": "Modern luxury",
+        "sub": "Marble + Textured plaster"
       },
       {
         "image": 2,
         "tag": "Style 3",
-        "title": "Vibrant",
-        "sub": "Sheer curtain + Wool rug"
+        "title": "Contemporary",
+        "sub": "Ceramic tile + Textured plaster"
       },
       {
         "image": 3,
         "tag": "Style 4",
-        "title": "Quiet luxury",
-        "sub": "Travertine + Wood flooring"
-      },
-      {
-        "image": 4,
-        "tag": "Style 5",
-        "title": "High-end",
-        "sub": "Sheer curtain + Walnut wood"
+        "title": "Warm modern",
+        "sub": "Walnut wood + Sheer curtain"
       }
     ],
     "ask": {
       "grid": true,
       "title": "Kaunsa pasand?",
-      "sub": "Comment karo 1 se 5"
+      "sub": "Comment karo 1 se 4"
     }
   }
 }
