@@ -36,20 +36,19 @@ HOOK = {"hook": "Living room chhota lagta hai?", "tips": [
     {"text": "Closed storage mein saman rakho", "say": "Closed storage mein saman rakho, room hamesha neat dikhega."}]}
 
 
-class FakePolly:
-    """Stand-in for boto3's Polly client: a tone of about 0.2 s per word, as MP3 at 24 kHz."""
+class FakeVoice:
+    """Stand-in for the Sarvam client (voice.Sarvam): a tone of about 0.2 s per word, as WAV at 24 kHz."""
     def __init__(self, error=None):
         self.error, self.calls = error, []
 
-    def synthesize_speech(self, **kw):
-        self.calls.append(kw)
+    def tts(self, text):
+        self.calls.append(text)
         if self.error:
             raise RuntimeError(self.error)
         import subprocess
-        secs = max(0.6, 0.2 * len(kw["Text"].split()))
-        mp3 = subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=frequency=220:duration={secs}",
-                              "-ar", "24000", "-ac", "1", "-f", "mp3", "-"], capture_output=True, check=True).stdout
-        return {"AudioStream": io.BytesIO(mp3)}
+        secs = max(0.6, 0.2 * len(text.split()))
+        return subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=frequency=220:duration={secs}",
+                               "-ar", "24000", "-ac", "1", "-f", "wav", "-"], capture_output=True, check=True).stdout
 
 
 def shuffled(img, k, n=4):
@@ -623,7 +622,7 @@ class ContentAgentTests(unittest.TestCase):
         from datetime import date
         before = [ca.formats_for(date(2026, 12, 20) + timedelta(days=k))[1] for k in range(8)]
         self.assertNotIn("hook_tips", before)
-        days = [date(2026, 12, 28) + timedelta(days=k) for k in range(14)]
+        days = [date(2026, 12, 28) + timedelta(days=k) for k in range((ca.ROTATION_FROM - date(2026, 12, 28)).days)]
         reels = [ca.formats_for(d)[1] for d in days]
         self.assertEqual(set(reels), {"hook_tips", "room_360"})
         self.assertTrue(all((a == "hook_tips") != (b == "hook_tips") for a, b in zip(reels, reels[1:])))
@@ -632,9 +631,9 @@ class ContentAgentTests(unittest.TestCase):
     def test_c10g_hook_tips_paused_gives_classic_reels(self):
         from datetime import date
         self.assertFalse(ca.HOOK_TIPS_ON)
-        reels = [ca.formats_for(date(2026, 12, 28) + timedelta(days=k))[1] for k in range(8)]
+        reels = [ca.formats_for(date(2026, 12, 28) + timedelta(days=k))[1] for k in range(3)]   # to ROTATION_FROM
         self.assertNotIn("hook_tips", reels)
-        self.assertEqual(reels[0::2], ["detail_tour", "pan", "detail_tour", "pan"])
+        self.assertEqual(reels[0::2], ["detail_tour", "pan"])
         self.assertEqual(set(reels[1::2]), {"room_360"})
 
     @mock.patch.object(ca, "HOOK_TIPS_ON", True)
@@ -785,11 +784,11 @@ class ContentAgentTests(unittest.TestCase):
     def test_c10f_voice_sample_and_timing(self):
         import voice as vo
         st, out, spec_path = self.hook_day(check=False)
-        polly = FakePolly()
-        res = ca.voice_sample(self.root, datetime(2026, 12, 29, 9, 0, tzinfo=IST), polly)
+        voice = FakeVoice()
+        res = ca.voice_sample(self.root, datetime(2026, 12, 29, 9, 0, tzinfo=IST), voice)
         self.assertEqual(res["kit"], "auto-20261230")
-        self.assertEqual([c["VoiceId"] for c in polly.calls], ["Arjun"] * 5)
-        self.assertEqual({(c["Engine"], c["LanguageCode"]) for c in polly.calls}, {("generative", "hi-IN")})
+        self.assertEqual(len(voice.calls), 5)
+        self.assertEqual(res["voice"], vo.VOICE["speaker"])
         hook = json.loads(spec_path.read_text())["hook_tips"]["hook"]
         self.assertEqual(res["lines"][0], f"{hook} {vo.PROMISE_SAY}")
         self.assertEqual(res["lines"][4], vo.CTA_SAY)
@@ -801,14 +800,351 @@ class ContentAgentTests(unittest.TestCase):
         self.assertAlmostEqual(res["seconds"], total, places=2)
         self.assertTrue((self.root / res["sample"]).stat().st_size > 100_000)
         self.assertNotIn("voice", json.loads(spec_path.read_text()))   # the kit itself is unchanged
-        # a key Polly does not accept: an error, nothing half-made in the kit
+        # the voice service refuses: an error, nothing half-made in the kit
         with self.assertRaisesRegex(vo.VoiceError, "VOICE_UNAVAILABLE"):
-            ca.voice_sample(self.root, datetime(2026, 12, 29, 9, 0, tzinfo=IST), FakePolly("UnrecognizedClientException"))
+            ca.voice_sample(self.root, datetime(2026, 12, 29, 9, 0, tzinfo=IST), FakeVoice("403 Forbidden"))
 
     def test_c8_topic_rotation_has_no_repeat_within_14_days(self):
         start = datetime(2026, 11, 23).date()
         topics = [ca.topic_for(start + timedelta(days=k)) for k in range(len(ca.ROOMS))]
         self.assertEqual(len({t[0] for t in topics}), len(ca.ROOMS))
+
+
+# ---------- the new reel formats (founder, 28 Dec 2026: "Sare format lo random") ----------
+LIB = [("Bedroom", "Modern luxury"), ("Bedroom", "Japandi"), ("Guest room", "Quiet luxury"), ("Bedroom", "Vibrant"),
+       ("Living room", "Contemporary"), ("Dining", "Warm minimal"), ("Home office", "Industrial"), ("Kids room", "Playful")]
+GOOD_BEFORE = {"same_room_and_camera": True, "plain_undesigned_room": True, "photorealistic": True,
+               "people_present": False, "text_or_logos": False}
+
+
+class FormatStudio(FakeStudio):
+    """FakeStudio that also answers the checks of the before picture and of stock photos."""
+    def __init__(self, before_qa=None, stock_qa=None, **kw):
+        super().__init__(**kw)
+        self.before_qa, self.stock_qa = before_qa, stock_qa
+
+    def vision(self, prompt, images, schema=None, max_tokens=500):
+        if "should show the same" in prompt:
+            self.calls.append("vision")
+            return json.dumps(self.before_qa or GOOD_BEFORE)
+        if "Judge this photo for an interior design studio's reel" in prompt:
+            self.calls.append("vision")
+            return json.dumps(self.stock_qa or {"interior_room": True, "people_present": False, "text_or_logos": False,
+                                                "photorealistic": True, "shows_style": True, "quality": 8})
+        return super().vision(prompt, images, schema, max_tokens)
+
+
+class FakePexels:
+    def __init__(self):
+        self.queries, self.downloads = [], 0
+        alts = ["Elegant living room with arched windows", "Woman reading on a sofa", "Classic dining room",
+                "Marble hallway with chandelier", "Living room interior", "Bedroom with fluted panels"]
+        self.photos = [{"id": 900 + i, "width": 2400 if i == 4 else 2000, "height": 2600 if i == 4 else 3000,
+                        "photographer": "Asha Rao" if i % 2 else "Zoë 李", "alt": alts[i],
+                        "src": {"large2x": f"https://images.pexels.com/photos/{900 + i}/p.jpeg"}} for i in range(6)]
+
+    def search(self, query, per_page=30):
+        self.queries.append(query)
+        return self.photos
+
+    def download(self, photo):
+        self.downloads += 1
+        src = Image.open(REPO_ROOT / "campaigns/r11/first-post.jpg").convert("RGB")
+        img = build_kit.cover(src, (1000, 1500)).rotate(180 if self.downloads % 2 else 0)
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=88)
+        return buf.getvalue()
+
+
+class FormatReelTests(unittest.TestCase):
+    """The library of past concepts is one real concept (FakeStudio) copied as eight concepts of other rooms
+    and styles, each picture tinted so they differ."""
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = cls.base = Path(cls.tmp.name) / "base"
+        rel = "governance/publishing_target.json"
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO_ROOT / rel, root / rel)
+        ca.save(root / ca.SCHEDULE, {"items": []})
+        kit0 = ca.run(root, FakeStudio(), datetime(2026, 11, 23, 10, 30, tzinfo=IST), ca.render_check)["created"][0]
+        spec0 = json.loads((root / ca.SPECS / f"{kit0}.json").read_text())
+        img0 = Image.open(root / ca.CONCEPTS / f"{kit0}.jpg").convert("RGB")
+        log = json.loads((root / ca.LOG).read_text())
+        log["concepts"] = {}
+        tints = [(200, 60, 40), (40, 120, 200), (60, 160, 80), (220, 180, 40), (120, 60, 160), (30, 30, 30),
+                 (240, 240, 240), (200, 100, 160)]
+        for i, (label, style) in enumerate(LIB):
+            kit = f"auto-202612{10 + i:02d}"
+            Image.blend(img0, Image.new("RGB", img0.size, tints[i]), 0.3).save(root / ca.CONCEPTS / f"{kit}.jpg",
+                                                                                "JPEG", quality=90)
+            ca.save(root / ca.SPECS / f"{kit}.json", dict(spec0, kit_id=f"r11-{kit}"))
+            log["concepts"][kit] = {"room": next(r for r, lb in ca.ROOMS if lb == label), "style": style}
+        ca.save(root / ca.LOG, log)
+        cls.spec0 = spec0
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.work = tempfile.TemporaryDirectory()
+        self.root = Path(self.work.name) / "repo"
+        shutil.copytree(self.base, self.root)
+
+    def tearDown(self):
+        self.work.cleanup()
+
+    def log(self):
+        return json.loads((self.root / ca.LOG).read_text())
+
+    def make(self, kind, studio=None, pexels=None, kit="auto-20270101"):
+        import formats as fm
+        img = Image.open(self.root / ca.CONCEPTS / "auto-20261210.jpg").convert("RGB")
+        if kind == "before_after":   # the day's concept is the "after"
+            img.save(self.root / ca.CONCEPTS / f"{kit}.jpg", "JPEG", quality=90)
+        return fm.make(ca, kind, self.root, studio or FormatStudio(), kit, self.log(), img=img, room="master bedroom",
+                       label="Bedroom", style="Modern luxury", brief={"title": "Calm Japandi bedroom"},
+                       tiles=self.spec0["materials"]["tiles"], pexels=pexels or FakePexels())
+
+    def check_made(self, made):
+        import formats as fm
+        fr = made["format_reel"]
+        for im in fr["images"]:
+            p = self.root / im["path"]
+            self.assertTrue(p.exists(), im)
+            self.assertEqual(__import__("hashlib").sha256(p.read_bytes()).hexdigest(), im["sha256"])
+        self.assertEqual(review_kit.check_caption(made["caption"], self.spec0), [], made["caption"])
+        self.assertIsNone(ca.BANNED.search(made["caption"].replace(ca.BRAND["whatsapp_display"], "")), made["caption"])
+        self.assertNotIn("AI", made["caption"].split())
+        self.assertLessEqual(len(re.findall(r"#\w+", made["caption"])), 7)
+        n = len(fr.get("items", [])) + 2 if fr["kind"] != "before_after" else 3
+        self.assertEqual(len(made["say"]), n)
+        self.assertTrue(all(re.search(r"[\u0900-\u097F]", x) for x in made["say"]), made["say"])
+        fm.check_text(fr)
+
+    def test_f1_rotation_all_formats_random_without_repeats(self):
+        from datetime import date
+        self.assertEqual(set(ca.ROTATION), {"room_360", "detail_tour", "pan", "options", "psychology", "contractor",
+                                            "before_after", "world_style"})
+        # days made before the switch keep their reels
+        self.assertEqual([ca.formats_for(date(2026, 12, 28) + timedelta(days=k))[1] for k in range(3)],
+                         ["detail_tour", "room_360", "pan"])
+        n = len(ca.ROTATION)
+        reels = [ca.formats_for(ca.ROTATION_FROM + timedelta(days=k))[1] for k in range(n * 8)]
+        for c in range(8):
+            self.assertEqual(sorted(reels[c * n:(c + 1) * n]), sorted(ca.ROTATION))
+        seq = [ca.formats_for(ca.ROTATION_FROM - timedelta(days=d))[1] for d in (2, 1)] + reels
+        self.assertTrue(all(seq[i] not in seq[i + 1:i + 3] for i in range(len(seq))), seq)
+        self.assertNotEqual(reels[:n], reels[n:2 * n])                   # a new order every run
+        self.assertEqual(ca.formats_for(ca.ROTATION_FROM + timedelta(days=3)),
+                         ca.formats_for(ca.ROTATION_FROM + timedelta(days=3)))   # but the same on every run
+
+    def test_f2_topic_bank_text_fits_and_is_plain(self):
+        import formats as fm
+        import reel_formats as rf
+        import topic_bank as tb
+        labels = {lb for _, lb in ca.ROOMS}
+        for kind, bank in tb.SERIES.items():
+            self.assertGreaterEqual(len(bank), 8)
+            self.assertEqual(len({t["id"] for t in bank}), len(bank))
+            for t in bank:
+                fr = {"kind": kind, "hook": {"title": t["title"], "sub": t["sub"]},
+                      "ask": {"title": t["ask"][0], "sub": t["ask"][1]},
+                      "items": [{k: it[k] for k in ("title", "sub", "tag")} for it in t["items"]]}
+                fm.check_text(fr)
+                rf.hook_layer(tb.SERIES_EYEBROW[kind], t["title"], t["sub"], "Design concept")
+                for it in t["items"]:
+                    rf.item_layer(it["title"], it["sub"], "Design concept", it["tag"])
+                    self.assertTrue(set(it["rooms"]) <= labels, it["rooms"])
+                    self.assertTrue(re.search(r"[\u0900-\u097F]", it["say"]), it["say"])
+                    self.assertLess(len(it["say"]), 200)
+                self.assertIn(len(t["items"]), (4, 5))
+                said = " ".join([t["title"], t["sub"], *t["ask"], t.get("note", "")]
+                                + [it["title"] + " " + it["sub"] for it in t["items"]])
+                self.assertIsNone(ca.BANNED.search(said), t["id"])
+                self.assertIsNone(re.search(r"\b360\b|guarantee|best in|sabse sasta|100", said, re.I), t["id"])
+        self.assertGreaterEqual(len(tb.WORLD_STYLES), 8)
+        for ws in tb.WORLD_STYLES:
+            self.assertTrue(set(ws["room"]) <= labels, ws["id"])
+            self.assertEqual(len(ws["signature"]), 3)
+            for title, sub, say in ws["signature"]:
+                fm.check_text({"kind": "world_style", "hook": {"title": f"{ws['name']} style ka raaz", "sub": "x"},
+                               "ask": {"title": "x", "sub": "x"}, "items": [{"title": title, "sub": sub, "tag": "x"}]})
+                rf.item_layer(title, sub, "Photo: Asha Rao / Pexels", "Pehchaan 1")
+                self.assertTrue(re.search(r"[\u0900-\u097F]", say), say)
+            rf.item_layer("Humara concept", ws["indian"], "Design concept", "Indian ghar mein")
+            self.assertTrue(fm.PLAIN.fullmatch(ws["indian"]), ws["indian"])
+            self.assertIsNone(ca.BANNED.search(ws["restyle"] + ws["query"]), ws["id"])
+
+    def test_f3_stock_photos_filtered_and_credited(self):
+        import stock
+        px = FakePexels()
+        ok = stock.candidates(px.photos, used={903})
+        self.assertEqual([p["id"] for p in ok], [900, 902, 905])   # 901 has a person, 903 used, 904 too wide
+        self.assertEqual(stock.credit_line(px.photos[1]), "Photo: Asha Rao / Pexels")
+        self.assertEqual(stock.credit_line(px.photos[0]), "Photo: Pexels")       # a name the font cannot draw
+        with self.assertRaisesRegex(stock.StockError, "STOCK_BAD_URL"):
+            stock.Pexels("k").download({"src": {"large2x": "https://example.com/x.jpg"}})
+        with mock.patch.dict("os.environ", {"PEXELS_API_KEY": ""}):
+            with self.assertRaisesRegex(stock.StockError, "NO_PEXELS_KEY"):
+                stock.Pexels()
+        self.assertLessEqual(max(stock.to_image(px.download(px.photos[0])).size), stock.MAX_SIDE)
+
+    def test_f4_options_compares_one_room_in_different_styles(self):
+        made = self.make("options")
+        self.check_made(made)
+        fr = made["format_reel"]
+        self.assertEqual(fr["key"], "Bedroom")                         # master and guest bedrooms together
+        self.assertEqual([it["title"] for it in fr["items"]], ["Vibrant", "Quiet luxury", "Japandi", "Modern luxury"])
+        self.assertTrue(fr["ask"]["grid"])
+        self.assertIn("1 se 4", fr["ask"]["sub"])
+        import reel_formats as rf
+        grid = rf.ask_grid([Image.new("RGB", (400, 500), "grey")] * 4, "Kaunsa pasand?", "Comment karo 1 se 4", "@x")
+        self.assertEqual(grid.size, (rf.RW, rf.RH))
+
+    def test_f5_topics_rotate_and_pictures_fit_the_items(self):
+        import formats as fm
+        import topic_bank as tb
+        made = self.make("psychology")
+        self.check_made(made)
+        self.assertEqual(made["format_reel"]["key"], tb.PSYCHOLOGY[0]["id"])
+        first = made["format_reel"]["images"]
+        rooms = {f"{ca.CONCEPTS}/{k}.jpg": ca.label_of(i["room"]) if hasattr(ca, "label_of") else
+                 next(lb for r, lb in ca.ROOMS if r == i["room"]) for k, i in self.log()["concepts"].items()}
+        for it, im in zip(tb.PSYCHOLOGY[0]["items"], first):
+            if any(lb in it["rooms"] for lb in rooms.values()):
+                self.assertIn(rooms[im["path"]], it["rooms"], (it["tag"], im["path"]))
+        self.assertEqual(len({im["path"] for im in first}), len(first))   # no picture twice in a reel
+        log = self.log()
+        log["concepts"]["auto-20261231"] = {"room": "master bedroom", "style": "x",
+                                            "reel_format": dict(fm.record(made), status="made")}
+        ca.save(self.root / ca.LOG, log)
+        again = self.make("psychology")
+        self.assertEqual(again["format_reel"]["key"], tb.PSYCHOLOGY[1]["id"])
+        contractor = self.make("contractor")
+        self.check_made(contractor)
+        self.assertEqual(contractor["format_reel"]["key"], tb.CONTRACTOR[0]["id"])
+
+    def test_f6_before_after_checks_the_before_picture(self):
+        import formats as fm
+        st = FormatStudio()
+        made = self.make("before_after", st)
+        self.check_made(made)
+        fr = made["format_reel"]
+        self.assertEqual([im["path"] for im in fr["images"]],
+                         [f"{ca.CONCEPTS}/auto-20270101-before.jpg", f"{ca.CONCEPTS}/auto-20270101.jpg"])
+        self.assertIn("BEFORE any interior design work", st.view_prompts[0])
+        self.assertIn("same camera position", st.view_prompts[0])
+        bad = FormatStudio(before_qa=dict(GOOD_BEFORE, same_room_and_camera=False))
+        with self.assertRaisesRegex(fm.FormatUnavailable, "FORMAT_BEFORE_REJECTED.*same_room_and_camera"):
+            self.make("before_after", bad, kit="auto-20270102")
+        self.assertEqual(bad.calls.count("view"), 2)
+        self.assertFalse((self.root / ca.CONCEPTS / "auto-20270102-before.jpg").exists())
+
+    def test_f7_world_style_credits_stock_and_restyles_our_concept(self):
+        import formats as fm
+        import topic_bank as tb
+        px = FakePexels()
+        st = FormatStudio()
+        made = self.make("world_style", st, px)
+        self.check_made(made)
+        fr = made["format_reel"]
+        self.assertEqual(fr["key"], tb.WORLD_STYLES[0]["id"])
+        self.assertEqual(px.queries, [tb.WORLD_STYLES[0]["query"]])
+        stock_imgs = [im for im in fr["images"] if "-stock" in im["path"]]
+        self.assertEqual(len(stock_imgs), 3)
+        self.assertTrue(all(im["credit"].endswith("/ Pexels") or im["credit"] == "Photo: Pexels" for im in stock_imgs))
+        ours = fr["images"][-1]
+        self.assertTrue(ours["path"].endswith("-world.jpg"))
+        self.assertNotIn("credit", ours)                               # our concept says "Design concept"
+        self.assertEqual(fr["items"][-1]["image"], len(fr["images"]) - 1)
+        self.assertIn("Pexels", made["caption"])
+        self.assertIn("Asha Rao", made["caption"])
+        self.assertIn(tb.WORLD_STYLES[0]["restyle"], st.view_prompts[-1])
+        self.assertEqual(fm.record(made)["stock_ids"], fr["stock_ids"])
+        # no photo passes the check: that style is skipped, not shown with bad photos
+        st2 = FormatStudio(stock_qa={"interior_room": True, "people_present": True, "text_or_logos": False,
+                                     "photorealistic": True, "shows_style": True, "quality": 9})
+        with self.assertRaisesRegex(fm.FormatUnavailable, "FORMAT_NO_WORLD_STYLE_TODAY"):
+            self.make("world_style", st2, FakePexels(), kit="auto-20270103")
+
+    @mock.patch("reel_formats.FPS", 5)
+    def test_f8_format_reel_with_voice_builds_and_reads_back(self):
+        import formats as fm
+        import reel_formats as rf
+        import voice as vo
+        made = self.make("contractor")
+        lines = vo.synthesize(self.root, ca.CONCEPTS, "auto-20270101-contractor", made["say"], FakeVoice(), max_secs=9.0)
+        spec = fm.apply(dict(self.spec0, kit_id="r11-auto-20270101"), made, vo.spec_voice(lines))
+        self.assertEqual(spec["reel_style"], "contractor")
+        self.assertNotIn("key", spec["format_reel"])
+        spec_path = self.root / ca.SPECS / "auto-20270101.json"
+        ca.save(spec_path, spec)
+        out = Path(self.work.name) / "kit"
+        m = build_kit.build(self.root, spec_path, out, with_reel=True)
+        reel = next(o for o in m["outputs"] if o["kind"] == "reel")
+        starts, total = rf.timeline(spec)
+        self.assertAlmostEqual(reel["seconds"], total, places=2)
+        self.assertTrue(reel["voice"])
+        said = [ln["seconds"] for ln in spec["voice"]["lines"]]
+        offs = rf.voice_offsets(spec)
+        self.assertTrue(all(o + s <= starts[i + 1] for i, (o, s) in enumerate(zip(offs, said))), (offs, said, starts))
+        issues, rep = review_kit.reel_ocr_check(out, spec)
+        self.assertEqual(issues, [], rep)
+        r = review_kit.review(out, spec_path)
+        self.assertEqual(r["deterministic_issues"], ["REEL_VIDEO_FORMAT"], r.get("ocr"))   # only: 5 fps in tests
+        self.assertEqual(spec["reel_caption"], made["caption"])
+        self.assertEqual(spec["caption"], self.spec0["caption"])        # the carousel is untouched
+
+    @mock.patch("reel_formats.FPS", 5)
+    def test_f9_before_after_reel_builds_and_reads_back(self):
+        import formats as fm
+        made = self.make("before_after")
+        spec = fm.apply(dict(self.spec0, kit_id="r11-auto-20270101"), made)
+        spec_path = self.root / ca.SPECS / "auto-20270101.json"
+        ca.save(spec_path, spec)
+        out = Path(self.work.name) / "kit"
+        build_kit.build(self.root, spec_path, out, with_reel=True)
+        issues, rep = review_kit.reel_ocr_check(out, spec)
+        self.assertEqual(issues, [], rep)
+
+    @mock.patch("reel_formats.FPS", 5)
+    def test_f10_concept_day_gets_its_format_or_the_classic_reel(self):
+        import formats as fm
+        ca.save(self.root / ca.SCHEDULE, {"items": []})
+        now = datetime(2027, 1, 1, 3, 0, tzinfo=IST)
+        with mock.patch.object(ca, "formats_for", return_value=("hero", "psychology")):
+            out = ca.run(self.root, FormatStudio(), now, ca.render_check, reel_check=ca.reel_check)
+        kit = out["created"][0]
+        spec = json.loads((self.root / ca.SPECS / f"{kit}.json").read_text())
+        self.assertEqual(spec["reel_style"], "psychology")
+        info = self.log()["concepts"][kit]
+        self.assertEqual(info["reel_format"]["status"], "made")
+        self.assertEqual(info["reel_format"]["kind"], "psychology")
+        self.assertNotIn("voice", spec)                                  # VOICE_LIVE is off
+        # a format that cannot be made today: the classic reel, and the log says why
+        with mock.patch.object(ca, "formats_for", return_value=("hero", "world_style")), \
+                mock.patch.object(fm, "make_world_style", side_effect=fm.FormatUnavailable("FORMAT_NO_WORLD_STYLE_TODAY")):
+            out = ca.run(self.root, FormatStudio(), now + timedelta(days=1), ca.render_check, reel_check=ca.reel_check)
+        kit = out["created"][0]
+        spec = json.loads((self.root / ca.SPECS / f"{kit}.json").read_text())
+        self.assertEqual(spec["reel_style"], "detail_tour")
+        self.assertNotIn("format_reel", spec)
+        self.assertIn("FORMAT_NO_WORLD_STYLE_TODAY", self.log()["concepts"][kit]["reel_format"]["status"])
+
+    def test_f11_format_samples_report_each_format(self):
+        with mock.patch("reel_formats.FPS", 5):
+            rep = ca.format_samples(self.root, FormatStudio(), kinds=("options", "world_style"), voice_client=FakeVoice(),
+                                    pexels=FakePexels())
+        self.assertTrue(rep["options"]["ok"], rep)
+        self.assertTrue(rep["options"]["voice"])
+        self.assertEqual(rep["options"]["ocr_issues"], [])
+        self.assertTrue(rep["world_style"]["ok"], rep)
+        self.assertTrue((self.root / ca.SAMPLES / "options.mp4").exists())
+        self.assertTrue((self.root / ca.SAMPLES / "report.json").exists())
+        self.assertNotIn("reel_format", json.dumps(self.log()))          # the concept log is unchanged
+
 
 
 if __name__ == "__main__":

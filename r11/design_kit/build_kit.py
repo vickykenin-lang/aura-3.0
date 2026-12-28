@@ -611,11 +611,16 @@ def ease(t):
 
 
 REEL_STYLES = ("pan", "sketch_reveal", "detail_tour", "room_360", "hook_tips")
+# the list and before/after reels (founder, 28 Dec 2026), drawn by reel_formats.py from spec["format_reel"]
+FORMAT_STYLES = ("options", "psychology", "contractor", "world_style", "before_after")
 
 
 def reel_seconds(style: str, spec: dict | None = None) -> float:
     if SECS:
         return SECS
+    if style in FORMAT_STYLES:
+        import reel_formats
+        return reel_formats.timeline(spec)[1]
     return hook_timeline(spec)[1] if style == "hook_tips" else REEL_SECS[style]
 
 
@@ -1056,9 +1061,15 @@ def build(root: Path, spec_path: Path, out_dir: Path, with_reel=True):
         outputs.append({"file": p.name, "kind": "carousel_slide", "width": W, "height": H})
     if with_reel:
         reel = out_dir / "reel.mp4"
-        build_reel(src, spec, reel, drawing, views, voice)
         style = spec.get("reel_style", "pan")
-        o = {"file": reel.name, "kind": "reel", "width": RW, "height": RH, "seconds": reel_seconds(style, spec)}
+        o = {"file": reel.name, "kind": "reel", "width": RW, "height": RH}
+        if style in FORMAT_STYLES:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import reel_formats
+            o.update(reel_formats.build_reel(root, spec, reel))
+        else:
+            build_reel(src, spec, reel, drawing, views, voice)
+            o["seconds"] = reel_seconds(style, spec)
         if style == "hook_tips":
             o["ocr_frames"] = hook_ocr_frames(spec, o["seconds"])
             o["voice"] = bool(voice)

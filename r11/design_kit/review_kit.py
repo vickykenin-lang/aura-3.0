@@ -178,12 +178,13 @@ def ocr_check(out: Path, spec: dict, reader=ocr_text) -> tuple[list[str], dict]:
 REEL_BANDS = {"hook": (40, 330, 1040, 860), "tip": (40, 1230, 1000, 1530), "phone": (70, 190, 1000, 280)}
 
 
-def reel_band_text(frame: Path, band: str) -> str:
-    """OCR of one text band of a reel frame, read as one block of text: twice (stretched contrast, and the
-    white text isolated from the photo behind it). The small WhatsApp line is read at 2x."""
+def reel_band_text(frame: Path, band) -> str:
+    """OCR of one text band of a reel frame (a REEL_BANDS name or an (x0, y0, x1, y1) box), read as one block
+    of text: twice (stretched contrast, and the white text isolated from the photo behind it). The small
+    WhatsApp line is read at 2x."""
     from PIL import ImageOps
     with Image.open(frame) as im:
-        crop = im.convert("L").crop(REEL_BANDS[band])
+        crop = im.convert("L").crop(REEL_BANDS[band] if isinstance(band, str) else tuple(band))
     if band == "phone":
         crop = crop.resize((crop.width * 2, crop.height * 2), Image.LANCZOS)
     texts = []
@@ -195,8 +196,8 @@ def reel_band_text(frame: Path, band: str) -> str:
 
 
 def reel_ocr_check(out: Path, spec: dict, reader=reel_band_text) -> tuple[list[str], dict]:
-    """hook_tips reel: read the hook, each tip and the WhatsApp number back from the video frames listed in
-    kit.json (ocr_frames). Other reel styles carry no text to check here."""
+    """hook_tips and the list / before-after reels: read the text and the WhatsApp number back from the video
+    frames listed in kit.json (ocr_frames). The classic reel styles carry no text to check here."""
     manifest = json.loads((out / "kit.json").read_text(encoding="utf-8"))
     reel = next((o for o in manifest["outputs"] if o["kind"] == "reel"), None)
     if not reel or not reel.get("ocr_frames"):
@@ -211,7 +212,7 @@ def reel_ocr_check(out: Path, spec: dict, reader=reel_band_text) -> tuple[list[s
             if r.returncode != 0 or not frame.exists():
                 return ["REEL_FRAME_UNREADABLE"], report
             try:
-                text = reader(frame, "tip" if fr["phone"] else "hook")
+                text = reader(frame, fr.get("box") or ("tip" if fr["phone"] else "hook"))
                 number = reader(frame, "phone") if fr["phone"] else ""
             except (OSError, RuntimeError):
                 return ["OCR_UNAVAILABLE"], report

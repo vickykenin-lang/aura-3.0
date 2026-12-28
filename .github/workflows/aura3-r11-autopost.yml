@@ -22,6 +22,10 @@ on:
         description: 'also make a voiced sample of the next hook_tips reel (campaigns/r11/samples), nothing is posted'
         type: boolean
         default: false
+      format_samples:
+        description: 'also make one sample reel of each new format, with the Hindi voice (campaigns/r11/samples/formats), nothing is posted'
+        type: boolean
+        default: false
   push:
     branches: ['main', 'r11/design-kit']
     paths:
@@ -116,10 +120,9 @@ jobs:
         # main only: the AI image quota is shared and tiny, a test branch must not spend it
         if: github.ref == 'refs/heads/main'
         continue-on-error: true   # a failed concept is logged; posting what is ready still goes ahead
-        env:   # Amazon Polly for the reel voiceover (voice.py; only used once VOICE_LIVE is switched on)
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+        env:   # Sarvam for the Hindi voiceover (voice.py; only used once VOICE_LIVE is on), Pexels for stock photos
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: python r11/design_kit/content_agent.py
       - name: Prepare kits (A5 build + A4 review)
         env:
@@ -144,12 +147,26 @@ jobs:
             done
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Format samples (on request; the founder sees and hears them before they go live)
+        if: github.event_name == 'workflow_dispatch' && inputs.format_samples && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+        run: |
+          python r11/design_kit/content_agent.py --format-samples
+          git add -A campaigns/r11/samples
+          if ! git diff --cached --quiet; then
+            git commit -q -m "R11: format sample reels"
+            for i in 1 2 3 4; do
+              git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break
+              sleep $((i * 5))
+            done
+          fi
       - name: Voice sample (on request; the founder hears it before the voice goes live)
         if: github.event_name == 'workflow_dispatch' && inputs.voice_sample
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
         run: |
           python r11/design_kit/content_agent.py --voice-sample
           git add -A campaigns/r11/samples

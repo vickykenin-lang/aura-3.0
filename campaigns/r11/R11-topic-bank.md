@@ -32,7 +32,20 @@ Hamari purani reel mein ek hi picture zoom hoti thi aur end card 3.5–4 second 
 - Har reel ke end mein comment ka sawaal, phir 1.5 second ka end card.
 - "360" shabd screen par nahi likhna.
 - Music: Indian raga.
-- Voice: Sarvam key aane ke baad. Tab tak text aur music.
+- Voice: Sarvam (Hindi). Key save ho gayi hai (28 Dec). Live tabhi hogi jab founder sample sun ke "haan" bole (`voice.VOICE_LIVE`). Tab tak text aur music.
+
+## Live: sab format random (founder, 28 Dec 2026: "Sare format lo random")
+
+31 Dec 2026 se 07:00 ki reel in 8 formats mein se aati hai: room 360, detail tour, pan, 5 options, dark psychology,
+contractor, before/after, duniya ke styles.
+
+- Har 8 din mein har format ek baar, order random (`content_agent.rotation_cycle`).
+- Koi format 2 din ke andar dobara nahi aata.
+- Topic aur picture bari-bari se aate hain. Jo topic ya photo pehle chal chuka hai, woh baad mein aata hai (`concepts.json` mein `reel_format`).
+- Agar kisi din format nahi ban paaya (picture kam, quota khatam, check fail, OCR fail), to us din classic reel jaati hai. Log mein wajah likhi rehti hai.
+- Code: `formats.py` (kya dikhana hai), `reel_formats.py` (reel banana), `topic_bank.py` (topics), `stock.py` (Pexels).
+
+Neeche wala hafte ka plan shuru ka idea tha. Ab order random hai.
 
 ## Hafte ka plan (07:00 reel)
 
@@ -214,8 +227,8 @@ Rate ke bina sirf look, maintenance aur kahan use karein.
 
 ## Founder se kya chahiye
 
-1. `SARVAM_API_KEY`: Hindi voice ke liye. Khud GitHub secret mein daalni hai.
-2. `PEXELS_API_KEY`: World styles ke liye. Free hai, khud GitHub secret mein daalni hai.
+1. `SARVAM_API_KEY`: save ho gayi (28 Dec). Voice sample sun ke "haan" chahiye.
+2. `PEXELS_API_KEY`: save ho gayi (28 Dec).
 3. Rate ranges: material comparison aur payment-kisht example ke liye.
 4. Asli site ki photo aur video: before/after aur trust ke liye.
-5. In formats par haan ya naa, aur kaunsa format pehle shuru ho.
+5. Formats: haan, sab random (28 Dec).

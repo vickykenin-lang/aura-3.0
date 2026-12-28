@@ -44,6 +44,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import voice as vo   # noqa: E402
+import formats as fm   # noqa: E402
+import reel_formats as rf   # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 STUDIO = "https://designinfra-content-studio.vickykenin.workers.dev"
@@ -1011,10 +1013,34 @@ HOOK_TIPS_ON = False   # founder, 27 Dec 2026: the hook_tips reel did not convin
 #                        those days) until the new formats (before/after, "5 options") are approved
 
 
+# From this day on the reel is drawn at random from all formats (founder, 28 Dec 2026: "Sare format lo random"):
+# every run of len(ROTATION) days shows each format once, in a shuffled order, never the same reel two days in a
+# row. A format that cannot be made on its day (no pictures, quota, a check fails) falls back to the classic reel.
+ROTATION_FROM = date(2026, 12, 31)
+ROTATION = ("room_360", "detail_tour", "pan") + rf.KINDS
+
+
+def rotation_cycle(c: int) -> list[str]:
+    """The order of the reel formats in the c-th run of len(ROTATION) days from ROTATION_FROM: shuffled, and
+    reshuffled while a format would come back within two days of the run before."""
+    prev = [formats_for(ROTATION_FROM - timedelta(days=d))[1] for d in (2, 1)]
+    for k in range(c + 1):
+        for attempt in range(100):
+            order = list(ROTATION)
+            random.Random(f"r11-reel-cycle-{k}" + (f"-{attempt}" if attempt else "")).shuffle(order)
+            if order[0] not in prev and order[1] != prev[-1]:
+                break
+        prev = order[-2:]
+    return order
+
+
 def formats_for(day: date) -> tuple[str, str]:
-    """Rotate the look of the posts: cover (render+drawing split or classic hero) and reel style. Every
-    other day the reel is the 360 view of the room (founder, 6 Dec 2026), in between the hook_tips reel
-    (before HOOK_TIPS_FROM: detail tour or pan)."""
+    """Rotate the look of the posts: cover (render+drawing split or classic hero) and reel style. From
+    ROTATION_FROM all reel formats in random order (rotation_cycle); before it every other day the 360 view of
+    the room (founder, 6 Dec 2026), in between the classic reels or the hook_tips reel."""
+    if day >= ROTATION_FROM:
+        c, i = divmod((day - ROTATION_FROM).days, len(ROTATION))
+        return "hero", rotation_cycle(c)[i]
     n = (day - date(2026, 1, 1)).days
     reel = "room_360" if n % 2 == 0 else ("hook_tips" if HOOK_TIPS_ON and day >= HOOK_TIPS_FROM
                                          else ("detail_tour", "pan")[(n // 2) % 2])
@@ -1117,6 +1143,16 @@ def room_views(root: Path, studio, img: Image.Image, kit: str, room: str, label:
     return out
 
 
+def make_format_voice(root: Path, kit: str, made: dict, client=None, rel_dir: str = CONCEPTS) -> dict | None:
+    """Hindi voiceover lines for a format reel (one per segment), or None when the voice cannot be used today."""
+    try:
+        return vo.spec_voice(vo.synthesize(root, rel_dir, f"{kit}-{made['format_reel']['kind']}", made["say"], client,
+                                           max_secs=10.0))
+    except vo.VoiceError as e:
+        print(json.dumps({"voice": "skipped", "kit": kit, "why": str(e)[:200]}))
+        return None
+
+
 def make_voice(root: Path, kit: str, ht: dict) -> dict | None:
     """Arjun voiceover lines for a hook_tips kit, or None when Polly cannot be used today (text-only reel)."""
     try:
@@ -1167,6 +1203,15 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
                 views_status = "quota"
             if not views:
                 reel_style = "detail_tour"
+        made, format_status = None, None
+        if reel_style in rf.KINDS:
+            try:
+                made = fm.make(sys.modules[__name__], reel_style, root, studio, kit, load(root / LOG, {"concepts": {}}),
+                               img=img, room=room, label=label, style=style, brief=brief, tiles=tiles)
+                format_status = "made"
+            except Exception as e:   # not today (no pictures, quota, a check failed): the classic reel instead
+                format_status = f"failed: {type(e).__name__}: {e}"[:160]
+                reel_style = "detail_tour"
         ht, hook_status = None, None
         if reel_style == "hook_tips":
             try:
@@ -1175,15 +1220,20 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
                 hook_status = f"failed: {e}"[:160]
                 reel_style = "detail_tour"
         spec = build_spec(kit, image_rel, image_sha, label, brief, details, tiles, split, "FLUX.2 klein 9B", style,
-                          cover, "detail_tour" if ht else reel_style, drawing, views)
+                          cover, "detail_tour" if (ht or made) else reel_style, drawing, views)
         if ht:
             spec = apply_hook_tips(spec, ht, make_voice(root, kit, ht) if vo.VOICE_LIVE else None)
+        if made:
+            spec = fm.apply(spec, made, make_format_voice(root, kit, made) if vo.VOICE_LIVE else None)
         save(spec_path, spec)
         if render_check:          # build the slides once now, so a layout problem fails here, not at post time
             render_check(root, spec_path)
-        if ht and reel_check:     # the reel too: if OCR cannot read it back, the classic reel goes out instead
+        if (ht or made) and reel_check:   # the reel too: if OCR cannot read it back, the classic reel goes out
             problems = reel_check(root, spec_path)
-            hook_status = "made" if not problems else f"failed: {'; '.join(problems)}"[:160]
+            if ht:
+                hook_status = "made" if not problems else f"failed: {'; '.join(problems)}"[:160]
+            else:
+                format_status = "made" if not problems else f"failed: {'; '.join(problems)}"[:160]
             if problems:
                 spec = build_spec(kit, image_rel, image_sha, label, brief, details, tiles, split, "FLUX.2 klein 9B",
                                   style, cover, "detail_tour", drawing, views)
@@ -1207,8 +1257,13 @@ def create_concept(root: Path, studio, day: date, slots: list[str], render_check
                                "at": datetime.combine(day, t, IST).isoformat()})
     sched["items"].sort(key=lambda i: i["at"])
     save(root / SCHEDULE, sched)
+    fmt = {}
+    if format_status:
+        fmt = {"reel_format": dict(fm.record(made), status=format_status) if made else
+               {"kind": formats_for(day)[1], "key": "", "images": [], "status": format_status}}
     return {"kit": kit, "room": room, "style": style, "dna": dna, "title": brief["title"], "slots": slots,
             "image_attempts": attempts, "views": views_status, **({"hook_tips": hook_status} if hook_status else {}),
+            **fmt,
             **({"views_issues": [f"{n['side']}: {' | '.join(n['issues'])}"[:160] for n in notes if n["issues"]][-6:]}
                if views_status == "failed" else {})}
 
@@ -1399,8 +1454,8 @@ def render_check(root: Path, spec_path: Path):
 
 
 def reel_check(root: Path, spec_path: Path) -> list[str]:
-    """Build the whole kit once and read the hook_tips reel back with OCR, as the reviewer will at post
-    time. Problems found here switch the kit to the classic reel, so its posts are never blocked."""
+    """Build the whole kit once and read the hook_tips or format reel back with OCR, as the reviewer will at
+    post time. Problems found here switch the kit to the classic reel, so its posts are never blocked."""
     import build_kit
     import review_kit
     with tempfile.TemporaryDirectory() as tmp:
@@ -1436,13 +1491,74 @@ def voice_sample(root: Path, now: datetime, client=None) -> dict:
         m = build_kit.build(root, root / rel / "spec.json", Path(tmp) / "kit", with_reel=True)
         (root / rel / "reel.mp4").write_bytes((Path(tmp) / "kit" / "reel.mp4").read_bytes())
     reel = next(o for o in m["outputs"] if o["kind"] == "reel")
-    return {"kit": kit, "sample": f"{rel}/reel.mp4", "seconds": reel["seconds"], "voice": vo.VOICE["voice_id"],
+    return {"kit": kit, "sample": f"{rel}/reel.mp4", "seconds": reel["seconds"], "voice": vo.VOICE["speaker"],
             "lines": [ln["text"] for ln in lines]}
+
+
+SAMPLES = "campaigns/r11/samples/formats"
+
+
+def format_samples(root: Path, studio, kinds=rf.KINDS, voice_client=None, pexels=None) -> dict:
+    """One sample reel of each new format from the newest concept, with the Hindi voice if it can be used, for
+    the founder to see before the formats go live (campaigns/r11/samples/formats). Posts nothing; the schedule,
+    the kits and the concept log do not change."""
+    import build_kit
+    import review_kit
+    log = load(root / LOG, {"concepts": {}})
+    base_kit = next((k for k in sorted(log["concepts"], reverse=True)
+                     if (root / SPECS / f"{k}.json").exists() and (root / CONCEPTS / f"{k}.jpg").exists()), None)
+    if not base_kit:
+        raise AgentError("NO_CONCEPT_FOR_SAMPLES")
+    base = json.loads((root / SPECS / f"{base_kit}.json").read_text(encoding="utf-8"))
+    info = log["concepts"][base_kit]
+    room = info["room"]
+    label = next((lb for r, lb in ROOMS if r == room), room)
+    img = Image.open(root / CONCEPTS / f"{base_kit}.jpg").convert("RGB")
+    (root / SAMPLES).mkdir(parents=True, exist_ok=True)
+    report = {"base_kit": base_kit}
+    voice_error = None
+    if voice_client is None:
+        try:
+            voice_client = vo.Sarvam()
+        except vo.VoiceError as e:
+            voice_error = str(e)
+    for kind in kinds:
+        entry = {}
+        try:
+            made = fm.make(sys.modules[__name__], kind, root, studio, f"sample-{kind}", log, img=img, room=room,
+                           label=label, style=info.get("style", ""), brief={"title": base["hero"]["title"]},
+                           tiles=base["materials"]["tiles"], pexels=pexels, save_dir=SAMPLES,
+                           after_rel=f"{CONCEPTS}/{base_kit}.jpg")
+            voice = None
+            if voice_client is not None:
+                voice = make_format_voice(root, "sample", made, voice_client, SAMPLES)
+            spec = fm.apply(dict(base, kit_id=f"r11-sample-{kind}"), made, voice)
+            spec_path = root / SAMPLES / f"{kind}.json"
+            save(spec_path, spec)
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "kit"
+                m = build_kit.build(root, spec_path, out, with_reel=True)
+                (root / SAMPLES / f"{kind}.mp4").write_bytes((out / "reel.mp4").read_bytes())
+                issues, _ = review_kit.reel_ocr_check(out, spec)
+            reel = next(o for o in m["outputs"] if o["kind"] == "reel")
+            entry = {"ok": True, "key": made["format_reel"]["key"], "seconds": reel["seconds"], "voice": reel["voice"],
+                     "ocr_issues": issues, "caption": made["caption"]}
+        except Exception as e:   # one failed format must not hide the others
+            entry = {"ok": False, "error": f"{type(e).__name__}: {e}"[:400]}
+        report[kind] = entry
+    if voice_error:
+        report["voice_error"] = voice_error
+    save(root / SAMPLES / "report.json", report)
+    return report
 
 
 def main():
     root = HERE.parents[1]
     sys.path.insert(0, str(HERE))
+    if "--format-samples" in sys.argv:
+        out = format_samples(root, Studio())
+        print(json.dumps(out, ensure_ascii=False)[:4000])
+        return
     if "--voice-sample" in sys.argv:
         try:
             out = voice_sample(root, datetime.now(timezone.utc))
