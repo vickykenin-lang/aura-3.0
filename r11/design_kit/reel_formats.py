@@ -14,6 +14,7 @@ Every picture of ours says "Design concept" on screen; a stock photo says whose 
 from __future__ import annotations
 
 import hashlib
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -241,7 +242,9 @@ def ocr_frames(spec: dict) -> list[dict]:
     out = [{"t": round(HOOK_SHOT * 1.6, 3), "texts": [fr["hook"]["title"], fr["hook"]["sub"]], "box": list(HOOK_BOX),
             "phone": False}]
     for i, it in enumerate(fr["items"], 1):
-        out.append({"t": mid(i), "texts": [it["title"], it["sub"]], "box": list(ITEM_BOX), "phone": True})
+        # a one-word title ("Arch") is too short for a tolerant OCR match; its line below is read instead
+        texts = [it["title"], it["sub"]] if len(re.sub(r"[^a-z0-9]", "", it["title"].lower())) >= 6 else [it["sub"]]
+        out.append({"t": mid(i), "texts": texts, "box": list(ITEM_BOX), "phone": True})
     ask = fr["ask"]
     out.append({"t": mid(len(fr["items"]) + 1), "texts": [ask["title"], ask["sub"]],
                 "box": list(GRID_BOX if ask.get("grid") else ASK_BOX), "phone": False})

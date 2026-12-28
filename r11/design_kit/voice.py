@@ -2,12 +2,12 @@
 """Hindi voiceover for the reels (founder, 26 Dec 2026: "AI ki achhi si voice, jo bhi best voice hai Hindi
 ke liye, usko add kar do"; his own cloned voice replaces it once he sends a recording).
 
-Sarvam AI Bulbul (founder, 28 Dec 2026: key saved as the GitHub secret SARVAM_API_KEY). Amazon Polly was the
+Sarvam AI Bulbul (founder, 28 Dec 2026: key saved as the GitHub secret SARVAM, read as SARVAM_API_KEY). Amazon Polly was the
 first choice but the founder's AWS account sits in an organization whose policy denies Polly. One audio file
 per spoken line, so a reel can cut on each line.
 
-VOICE_LIVE stays False until the founder approves a sample reel with this voice. Until then kits are
-text-only and voiced builds are only made on request (content_agent.py --voice-sample / --format-samples).
+VOICE_LIVE: on since 28 Dec 2026 (founder: "naya chahiye ... aur bolne wala"). When the voice cannot be used on
+a day (no key, quota, a line too long), that reel goes out with text and music only.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from pathlib import Path
 API = "https://api.sarvam.ai/text-to-speech"
 VOICE = {"provider": "Sarvam AI", "model": "bulbul:v3", "speaker": "shubh", "language": "hi-IN", "pace": 1.0,
          "rate": 24000}
-VOICE_LIVE = False
+VOICE_LIVE = True
 MAX_LINE_SECS = 7.0        # a longer line makes a slow shot; the reel then goes out text-only
 PROMISE_SAY = "Ye teen cheezein note kar lo."
 CTA_SAY = "Aisa design apne ghar mein chahiye? WhatsApp par message karo."

@@ -121,7 +121,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         continue-on-error: true   # a failed concept is logged; posting what is ready still goes ahead
         env:   # Sarvam for the Hindi voiceover (voice.py; only used once VOICE_LIVE is on), Pexels for stock photos
-          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY || secrets.SARVAM }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: python r11/design_kit/content_agent.py
       - name: Prepare kits (A5 build + A4 review)
@@ -151,7 +151,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.format_samples && github.ref == 'refs/heads/main'
         continue-on-error: true
         env:
-          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY || secrets.SARVAM }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
           python r11/design_kit/content_agent.py --format-samples
@@ -166,7 +166,7 @@ jobs:
       - name: Voice sample (on request; the founder hears it before the voice goes live)
         if: github.event_name == 'workflow_dispatch' && inputs.voice_sample
         env:
-          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY || secrets.SARVAM }}
         run: |
           python r11/design_kit/content_agent.py --voice-sample
           git add -A campaigns/r11/samples

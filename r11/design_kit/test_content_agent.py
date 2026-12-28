@@ -169,6 +169,9 @@ def ca_views():
 
 class ContentAgentTests(unittest.TestCase):
     def setUp(self):
+        env = mock.patch.dict("os.environ", {"SARVAM_API_KEY": "", "PEXELS_API_KEY": ""})   # never the real APIs
+        env.start()
+        self.addCleanup(env.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name) / "repo"
         rel = "governance/publishing_target.json"
@@ -618,25 +621,28 @@ class ContentAgentTests(unittest.TestCase):
 
     # ---------- hook_tips reel (founder, 26 Dec 2026) ----------
     @mock.patch.object(ca, "HOOK_TIPS_ON", True)
+    @mock.patch.object(ca, "ROTATION_FROM", __import__("datetime").date(2027, 6, 1))   # the days before the new formats
     def test_c10a_hook_tips_alternate_with_360_from_28_dec(self):
         from datetime import date
         before = [ca.formats_for(date(2026, 12, 20) + timedelta(days=k))[1] for k in range(8)]
         self.assertNotIn("hook_tips", before)
-        days = [date(2026, 12, 28) + timedelta(days=k) for k in range((ca.ROTATION_FROM - date(2026, 12, 28)).days)]
+        days = [date(2026, 12, 28) + timedelta(days=k) for k in range(14)]
         reels = [ca.formats_for(d)[1] for d in days]
         self.assertEqual(set(reels), {"hook_tips", "room_360"})
         self.assertTrue(all((a == "hook_tips") != (b == "hook_tips") for a, b in zip(reels, reels[1:])))
         self.assertEqual(ca.formats_for(date(2026, 12, 28))[1], "hook_tips")
 
+    @mock.patch.object(ca, "ROTATION_FROM", __import__("datetime").date(2027, 6, 1))   # the days before the new formats
     def test_c10g_hook_tips_paused_gives_classic_reels(self):
         from datetime import date
         self.assertFalse(ca.HOOK_TIPS_ON)
-        reels = [ca.formats_for(date(2026, 12, 28) + timedelta(days=k))[1] for k in range(3)]   # to ROTATION_FROM
+        reels = [ca.formats_for(date(2026, 12, 28) + timedelta(days=k))[1] for k in range(8)]
         self.assertNotIn("hook_tips", reels)
-        self.assertEqual(reels[0::2], ["detail_tour", "pan"])
+        self.assertEqual(reels[0::2], ["detail_tour", "pan", "detail_tour", "pan"])
         self.assertEqual(set(reels[1::2]), {"room_360"})
 
     @mock.patch.object(ca, "HOOK_TIPS_ON", True)
+    @mock.patch.object(ca, "ROTATION_FROM", __import__("datetime").date(2027, 6, 1))   # the days before the new formats
     def test_c10b_hook_tips_rules(self):
         self.assertEqual(ca.check_hook_tips(HOOK), [])
         bad = [dict(HOOK, hook="Sirf 2 lakh mein naya ghar?"), dict(HOOK, hook="Vastu ke hisaab se ghar?"),
@@ -688,6 +694,7 @@ class ContentAgentTests(unittest.TestCase):
         return st, out, self.root / ca.SPECS / "auto-20261230.json"
 
     @mock.patch.object(ca, "HOOK_TIPS_ON", True)
+    @mock.patch.object(ca, "ROTATION_FROM", __import__("datetime").date(2027, 6, 1))   # the days before the new formats
     def test_c10c_hook_tips_concept_builds_reads_back_and_passes_review(self):
         secs = build_kit.SECS
         build_kit.SECS = 4.0          # short reel keeps the test fast; the shots keep their proportions
@@ -700,7 +707,7 @@ class ContentAgentTests(unittest.TestCase):
             self.assertEqual(ht["tips"], HOOK["tips"])
             self.assertTrue(ht["hook"].endswith(" chhota lagta hai?"), ht["hook"])
             self.assertEqual(ca.hook_room_issues(ht["hook"], spec["hero"]["eyebrow"].split(" · ")[1].capitalize()), [])
-            self.assertNotIn("voice", spec)                       # VOICE_LIVE is off until the founder approves
+            self.assertNotIn("voice", spec)                       # no voice key in tests: text-only reel
             cap = spec["reel_caption"]
             for line in [ht["hook"]] + [t["say"] for t in HOOK["tips"]] + ["+91 82879 00789", "Bio link",
                                                                                "Design concept for inspiration."]:
@@ -723,6 +730,7 @@ class ContentAgentTests(unittest.TestCase):
             build_kit.SECS = secs
 
     @mock.patch.object(ca, "HOOK_TIPS_ON", True)
+    @mock.patch.object(ca, "ROTATION_FROM", __import__("datetime").date(2027, 6, 1))   # the days before the new formats
     def test_c10d_bad_hook_text_falls_back_to_classic_reel(self):
         st = FakeStudio()
         st.hook = dict(HOOK, hook="Sirf 2 lakh mein naya ghar?")
@@ -743,6 +751,7 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual(json.loads(spec_path.read_text())["reel_style"], "detail_tour")
 
     @mock.patch.object(ca, "HOOK_TIPS_ON", True)
+    @mock.patch.object(ca, "ROTATION_FROM", __import__("datetime").date(2027, 6, 1))   # the days before the new formats
     def test_c10e_existing_kit_gets_hook_tips_before_its_reel(self):
         st, out, spec_path = self.hook_day(check=False)
         kit = "auto-20261230"
@@ -781,6 +790,7 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual(log["concepts"][kit]["hook_tips"], "made")
 
     @mock.patch.object(ca, "HOOK_TIPS_ON", True)
+    @mock.patch.object(ca, "ROTATION_FROM", __import__("datetime").date(2027, 6, 1))   # the days before the new formats
     def test_c10f_voice_sample_and_timing(self):
         import voice as vo
         st, out, spec_path = self.hook_day(check=False)
@@ -888,6 +898,9 @@ class FormatReelTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def setUp(self):
+        env = mock.patch.dict("os.environ", {"SARVAM_API_KEY": "", "PEXELS_API_KEY": ""})   # never the real APIs
+        env.start()
+        self.addCleanup(env.stop)
         self.work = tempfile.TemporaryDirectory()
         self.root = Path(self.work.name) / "repo"
         shutil.copytree(self.base, self.root)
@@ -925,11 +938,10 @@ class FormatReelTests(unittest.TestCase):
 
     def test_f1_rotation_all_formats_random_without_repeats(self):
         from datetime import date
-        self.assertEqual(set(ca.ROTATION), {"room_360", "detail_tour", "pan", "options", "psychology", "contractor",
-                                            "before_after", "world_style"})
-        # days made before the switch keep their reels
-        self.assertEqual([ca.formats_for(date(2026, 12, 28) + timedelta(days=k))[1] for k in range(3)],
-                         ["detail_tour", "room_360", "pan"])
+        # founder, 28 Dec 2026: "purana nahi chahiye, naya chahiye": only the new formats, from 29 Dec
+        self.assertEqual(set(ca.ROTATION), {"options", "psychology", "contractor", "before_after", "world_style"})
+        self.assertEqual(ca.ROTATION_FROM, date(2026, 12, 29))
+        self.assertEqual(ca.formats_for(date(2026, 12, 28))[1], "detail_tour")     # already posted
         n = len(ca.ROTATION)
         reels = [ca.formats_for(ca.ROTATION_FROM + timedelta(days=k))[1] for k in range(n * 8)]
         for c in range(8):
@@ -1122,7 +1134,7 @@ class FormatReelTests(unittest.TestCase):
         info = self.log()["concepts"][kit]
         self.assertEqual(info["reel_format"]["status"], "made")
         self.assertEqual(info["reel_format"]["kind"], "psychology")
-        self.assertNotIn("voice", spec)                                  # VOICE_LIVE is off
+        self.assertNotIn("voice", spec)                                  # no voice key in tests: text and music
         # a format that cannot be made today: the classic reel, and the log says why
         with mock.patch.object(ca, "formats_for", return_value=("hero", "world_style")), \
                 mock.patch.object(fm, "make_world_style", side_effect=fm.FormatUnavailable("FORMAT_NO_WORLD_STYLE_TODAY")):
@@ -1132,6 +1144,59 @@ class FormatReelTests(unittest.TestCase):
         self.assertEqual(spec["reel_style"], "detail_tour")
         self.assertNotIn("format_reel", spec)
         self.assertIn("FORMAT_NO_WORLD_STYLE_TODAY", self.log()["concepts"][kit]["reel_format"]["status"])
+
+    def test_f12_kits_made_before_the_switch_get_their_format(self):
+        import formats as fm
+        from datetime import date
+        kit = "auto-20261230"
+        self.assertIn(ca.formats_for(date(2026, 12, 30))[1], ca.ROTATION)
+        shutil.copy(self.root / ca.CONCEPTS / "auto-20261210.jpg", self.root / ca.CONCEPTS / f"{kit}.jpg")
+        spec = dict(self.spec0, kit_id=f"r11-{kit}", reel_style="pan")
+        spec_path = self.root / ca.SPECS / f"{kit}.json"
+        ca.save(spec_path, spec)
+        log = self.log()
+        log["concepts"][kit] = {"room": "bar unit in a living area", "style": "Quiet luxury"}
+        ca.save(self.root / ca.SCHEDULE, {"items": [
+            {"id": "20261230-am-reel", "kit": kit, "format": "reel", "at": "2026-12-30T07:00:00+05:30"}]})
+        # too close to its 07:00 reel: left alone
+        self.assertIsNone(ca.backfill_formats(self.root, FormatStudio(), datetime(2026, 12, 30, 6, 55, tzinfo=IST), log))
+        # quota used up: tried again in a later run
+        with mock.patch.object(fm, "make", side_effect=ca.AgentError("STUDIO_429:edit")):
+            with self.assertRaises(ca.AgentError):
+                ca.backfill_formats(self.root, FormatStudio(), datetime(2026, 12, 29, 9, 0, tzinfo=IST), log)
+        self.assertNotIn(kit, log["formats_tried"])
+        # OCR cannot read the reel back: the kit keeps its classic reel
+        self.assertIsNone(ca.backfill_formats(self.root, FormatStudio(), datetime(2026, 12, 29, 9, 0, tzinfo=IST), log,
+                                              reel_check=lambda root, path: ["OCR_TEXT_MISSING:x"]))
+        self.assertEqual(json.loads(spec_path.read_text())["reel_style"], "pan")
+        self.assertIn("failed", log["concepts"][kit]["reel_format"]["status"])
+        # made: the reel becomes the day's format, the carousel stays
+        log["formats_tried"] = []
+        self.assertEqual(ca.backfill_formats(self.root, FormatStudio(), datetime(2026, 12, 29, 9, 0, tzinfo=IST), log,
+                                             reel_check=lambda root, path: []), kit)
+        new = json.loads(spec_path.read_text())
+        self.assertEqual(new["reel_style"], ca.formats_for(date(2026, 12, 30))[1])
+        self.assertEqual(new["caption"], spec["caption"])
+        self.assertEqual(log["concepts"][kit]["reel_format"]["status"], "made")
+        self.assertIsNone(ca.backfill_formats(self.root, FormatStudio(), datetime(2026, 12, 29, 10, 0, tzinfo=IST), log))
+        # already posted: left alone
+        log["formats_tried"] = []
+        ca.save(spec_path, spec)
+        ca.save(self.root / "r11/design_kit/published.json", {"items": {"20261230-am-reel": {"status": "PUBLISHED"}}})
+        self.assertIsNone(ca.backfill_formats(self.root, FormatStudio(), datetime(2026, 12, 29, 9, 0, tzinfo=IST), log))
+
+    def test_f13_voice_on_gives_format_reels_a_hindi_voice(self):
+        import voice as vo
+        self.assertTrue(vo.VOICE_LIVE)
+        fake = FakeVoice()
+        made = self.make("psychology")
+        with mock.patch.object(vo, "Sarvam", return_value=fake):
+            v = ca.make_format_voice(self.root, "auto-20270101", made)
+        self.assertEqual(fake.calls, made["say"])
+        self.assertEqual(len(v["lines"]), len(made["say"]))
+        self.assertEqual(v["provider"], "Sarvam AI")
+        with mock.patch.object(vo, "Sarvam", return_value=FakeVoice("500")):   # service trouble: text and music only
+            self.assertIsNone(ca.make_format_voice(self.root, "auto-20270102", made))
 
     def test_f11_format_samples_report_each_format(self):
         with mock.patch("reel_formats.FPS", 5):

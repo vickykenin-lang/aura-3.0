@@ -34,16 +34,30 @@ Hamari purani reel mein ek hi picture zoom hoti thi aur end card 3.5–4 second 
 - Music: Indian raga.
 - Voice: Sarvam (Hindi). Key save ho gayi hai (28 Dec). Live tabhi hogi jab founder sample sun ke "haan" bole (`voice.VOICE_LIVE`). Tab tak text aur music.
 
-## Live: sab format random (founder, 28 Dec 2026: "Sare format lo random")
+## Live: sirf naye format, random (founder, 28 Dec 2026)
 
-31 Dec 2026 se 07:00 ki reel in 8 formats mein se aati hai: room 360, detail tour, pan, 5 options, dark psychology,
-contractor, before/after, duniya ke styles.
+Founder: "Sare format lo random", phir "purana nahi chahiye, naya chahiye".
 
-- Har 8 din mein har format ek baar, order random (`content_agent.rotation_cycle`).
-- Koi format 2 din ke andar dobara nahi aata.
-- Topic aur picture bari-bari se aate hain. Jo topic ya photo pehle chal chuka hai, woh baad mein aata hai (`concepts.json` mein `reel_format`).
-- Agar kisi din format nahi ban paaya (picture kam, quota khatam, check fail, OCR fail), to us din classic reel jaati hai. Log mein wajah likhi rehti hai.
-- Code: `formats.py` (kya dikhana hai), `reel_formats.py` (reel banana), `topic_bank.py` (topics), `stock.py` (Pexels).
+29 Dec 2026 se 07:00 ki reel sirf in 5 naye formats mein se aati hai:
+
+- 5 options
+- dark psychology
+- contractor
+- before/after
+- duniya ke styles
+
+Kaise chalta hai:
+
+- **Order:** har 5 din mein har format ek baar, random order mein (`content_agent.rotation_cycle`). Koi format 2 din ke andar dobara nahi aata.
+- **Pehle se bane kits:** 29 aur 30 Dec ke kit pehle ban chuke the. Unki reel unke post hone se pehle naye format mein badal di jaati hai (`backfill_formats`), har run mein ek kit.
+- **Topic aur picture:** bari-bari se aate hain. Jo topic, style ya photo pehle chal chuka hai, woh baad mein aata hai (`concepts.json` mein `reel_format`).
+- **Fallback:** agar kisi din format nahi ban paaya (picture kam, quota khatam, check fail, OCR fail), to us din classic reel jaati hai. Log mein wajah likhi rehti hai.
+- **Voice:** Sarvam, Hindi. Har segment ki ek line hoti hai. Reel utni lambi ho jaati hai jitni line chahiye.
+- **Code:**
+  - `formats.py`: kya dikhana aur bolna hai
+  - `reel_formats.py`: reel banana
+  - `topic_bank.py`: topics
+  - `stock.py`: Pexels
 
 Neeche wala hafte ka plan shuru ka idea tha. Ab order random hai.
 

@@ -1013,11 +1013,13 @@ HOOK_TIPS_ON = False   # founder, 27 Dec 2026: the hook_tips reel did not convin
 #                        those days) until the new formats (before/after, "5 options") are approved
 
 
-# From this day on the reel is drawn at random from all formats (founder, 28 Dec 2026: "Sare format lo random"):
-# every run of len(ROTATION) days shows each format once, in a shuffled order, never the same reel two days in a
-# row. A format that cannot be made on its day (no pictures, quota, a check fails) falls back to the classic reel.
-ROTATION_FROM = date(2026, 12, 31)
-ROTATION = ("room_360", "detail_tour", "pan") + rf.KINDS
+# From this day on the reel is drawn at random from the new formats (founder, 28 Dec 2026: "Sare format lo random",
+# then "purana nahi chahiye, naya chahiye"): every run of len(ROTATION) days shows each format once, in a shuffled
+# order, never the same format within two days. Kits made before the switch get their format while their reel has
+# not gone out (backfill_formats). A format that cannot be made on its day (no pictures, quota, a check fails)
+# falls back to the classic reel.
+ROTATION_FROM = date(2026, 12, 29)
+ROTATION = rf.KINDS
 
 
 def rotation_cycle(c: int) -> list[str]:
@@ -1356,6 +1358,52 @@ def backfill_hook_tips(root: Path, studio, now: datetime, log: dict, reel_check=
     return None
 
 
+def backfill_formats(root: Path, studio, now: datetime, log: dict, reel_check=None) -> str | None:
+    """A concept made before the switch to the new formats gets its day's format while its reel has not gone out:
+    one kit per run, each kit tried once (again later if the AI quota ran out). Returns the kit changed."""
+    sched = load(root / SCHEDULE, {"items": []})
+    done = load(root / "r11/design_kit/published.json", {"items": {}})["items"]
+    tried = log.setdefault("formats_tried", [])
+    for item in sched["items"]:
+        kit = item["kit"]
+        if item["format"] != "reel" or not re.fullmatch(r"auto-\d{8}", kit) or kit in tried \
+                or done.get(item["id"], {}).get("status") in ("PUBLISHED", "RECOVERED") \
+                or datetime.fromisoformat(item["at"]) < now + VIEWS_LEAD:
+            continue
+        kind = formats_for(datetime.strptime(kit[5:], "%Y%m%d").date())[1]
+        spec_path = root / SPECS / f"{kit}.json"
+        info = log["concepts"].get(kit, {})
+        if kind not in rf.KINDS or not spec_path.exists() or not info.get("room") or not info.get("style"):
+            continue
+        old = spec_path.read_text(encoding="utf-8")
+        spec = json.loads(old)
+        if spec.get("reel_style") in rf.KINDS or not (root / CONCEPTS / f"{kit}.jpg").exists():
+            continue
+        room = info["room"]
+        label = next((lb for r, lb in ROOMS if r == room), None) or room
+        tried.append(kit)
+        try:
+            made = fm.make(sys.modules[__name__], kind, root, studio, kit, log,
+                           img=Image.open(root / CONCEPTS / f"{kit}.jpg").convert("RGB"), room=room, label=label,
+                           style=info["style"], brief={"title": spec["hero"]["title"]},
+                           tiles=spec["materials"]["tiles"])
+        except Exception as e:
+            if "STUDIO_429" in str(e):   # the day's AI quota is used up: try this kit again in a later run
+                tried.remove(kit)
+                raise
+            info["reel_format"] = {"kind": kind, "key": "", "images": [], "status": f"failed: {type(e).__name__}: {e}"[:160]}
+            return None
+        save(spec_path, fm.apply(spec, made, make_format_voice(root, kit, made) if vo.VOICE_LIVE else None))
+        problems = reel_check(root, spec_path) if reel_check else []
+        if problems:
+            spec_path.write_text(old, encoding="utf-8")       # keep the reel it had
+            info["reel_format"] = dict(fm.record(made), status=f"failed: {'; '.join(problems)}"[:160])
+            return None
+        info["reel_format"] = dict(fm.record(made), status="made")
+        return kit
+    return None
+
+
 def run(root: Path, studio, now: datetime, render_check=None, max_new=1, reel_check=None) -> dict:
     sched = load(root / SCHEDULE, {"items": []})
     log = load(root / LOG, {"concepts": {}, "events": []})
@@ -1396,6 +1444,16 @@ def run(root: Path, studio, now: datetime, render_check=None, max_new=1, reel_ch
             log["hook_tips_later"] = {"at": at, "error": str(e)[:200]}
         else:
             log["events"].append({"at": at, "result": "hook_tips_failed", "error": f"{type(e).__name__}: {e}"[:300]})
+    try:
+        kit = backfill_formats(root, studio, now, log, reel_check)
+        if kit:
+            log["events"].append({"at": at, "result": "format_added", "kit": kit})
+    except Exception as e:  # never blocks posting; the kit keeps its classic reel
+        if "STUDIO_429" in str(e):
+            log["formats_later"] = {"at": at, "error": str(e)[:200]}
+        else:
+            log["events"].append({"at": at, "result": "format_failed", "error": f"{type(e).__name__}: {e}"[:300]})
+    log["formats_tried"] = log.get("formats_tried", [])[-30:]
     log["hook_tips_tried"] = log.get("hook_tips_tried", [])[-30:]
     log["views_tried"] = log.get("views_tried", [])[-30:]
     log["events"] = log["events"][-60:]
