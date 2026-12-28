@@ -1404,6 +1404,48 @@ def backfill_formats(root: Path, studio, now: datetime, log: dict, reel_check=No
     return None
 
 
+VOICE_TRIES = 3
+
+
+def backfill_voice(root: Path, now: datetime, log: dict, reel_check=None) -> str | None:
+    """A format reel that went into its kit without the voice (no key yet, or the service failed) gets it while
+    the reel has not gone out: one kit per run, at most VOICE_TRIES tries a kit once a key is there."""
+    if not vo.VOICE_LIVE or not os.environ.get("SARVAM_API_KEY", "").strip():
+        return None
+    sched = load(root / SCHEDULE, {"items": []})
+    done = load(root / "r11/design_kit/published.json", {"items": {}})["items"]
+    tries = log.setdefault("voice_tries", {})
+    for item in sched["items"]:
+        kit = item["kit"]
+        if item["format"] != "reel" or not re.fullmatch(r"auto-\d{8}", kit) or tries.get(kit, 0) >= VOICE_TRIES \
+                or done.get(item["id"], {}).get("status") in ("PUBLISHED", "RECOVERED") \
+                or datetime.fromisoformat(item["at"]) < now + VIEWS_LEAD:
+            continue
+        spec_path = root / SPECS / f"{kit}.json"
+        if not spec_path.exists():
+            continue
+        old = spec_path.read_text(encoding="utf-8")
+        spec = json.loads(old)
+        fr = spec.get("format_reel")
+        say = fm.say_for(fr) if spec.get("reel_style") in rf.KINDS and fr else None
+        if not say or spec.get("voice"):
+            continue
+        tries[kit] = tries.get(kit, 0) + 1
+        voice = make_format_voice(root, kit, {"format_reel": fr, "say": say})
+        if not voice:
+            return None
+        spec["voice"] = voice
+        spec["format_reel"] = dict(fr, say=say)
+        save(spec_path, spec)
+        problems = reel_check(root, spec_path) if reel_check else []
+        if problems:
+            spec_path.write_text(old, encoding="utf-8")       # keep the reel without the voice
+            return None
+        log["concepts"].get(kit, {})["voice"] = "made"
+        return kit
+    return None
+
+
 def run(root: Path, studio, now: datetime, render_check=None, max_new=1, reel_check=None) -> dict:
     sched = load(root / SCHEDULE, {"items": []})
     log = load(root / LOG, {"concepts": {}, "events": []})
@@ -1453,6 +1495,13 @@ def run(root: Path, studio, now: datetime, render_check=None, max_new=1, reel_ch
             log["formats_later"] = {"at": at, "error": str(e)[:200]}
         else:
             log["events"].append({"at": at, "result": "format_failed", "error": f"{type(e).__name__}: {e}"[:300]})
+    try:
+        kit = backfill_voice(root, now, log, reel_check)
+        if kit:
+            log["events"].append({"at": at, "result": "voice_added", "kit": kit})
+    except Exception as e:  # never blocks posting; the reel keeps text and music
+        log["events"].append({"at": at, "result": "voice_failed", "error": f"{type(e).__name__}: {e}"[:300]})
+    log["voice_tries"] = dict(list(log.get("voice_tries", {}).items())[-30:])
     log["formats_tried"] = log.get("formats_tried", [])[-30:]
     log["hook_tips_tried"] = log.get("hook_tips_tried", [])[-30:]
     log["views_tried"] = log.get("views_tried", [])[-30:]

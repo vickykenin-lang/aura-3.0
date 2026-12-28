@@ -1198,6 +1198,38 @@ class FormatReelTests(unittest.TestCase):
         with mock.patch.object(vo, "Sarvam", return_value=FakeVoice("500")):   # service trouble: text and music only
             self.assertIsNone(ca.make_format_voice(self.root, "auto-20270102", made))
 
+    def test_f14_voice_added_later_to_format_reels_made_without_it(self):
+        import formats as fm
+        import voice as vo
+        kit = "auto-20261230"
+        made = self.make("psychology")
+        spec = fm.apply(dict(self.spec0, kit_id=f"r11-{kit}"), made)
+        spec["format_reel"].pop("say")                  # a kit made before the lines were kept with it
+        spec_path = self.root / ca.SPECS / f"{kit}.json"
+        ca.save(spec_path, spec)
+        ca.save(self.root / ca.SCHEDULE, {"items": [
+            {"id": "20261230-am-reel", "kit": kit, "format": "reel", "at": "2026-12-30T07:00:00+05:30"}]})
+        now = datetime(2026, 12, 29, 9, 0, tzinfo=IST)
+        log = self.log()
+        self.assertIsNone(ca.backfill_voice(self.root, now, log))             # no key yet: nothing, nothing counted
+        self.assertEqual(log.get("voice_tries", {}), {})
+        fake = FakeVoice()
+        with mock.patch.dict("os.environ", {"SARVAM_API_KEY": "k"}), mock.patch.object(vo, "Sarvam", return_value=fake):
+            # OCR cannot read the voiced reel back: the reel stays without the voice
+            self.assertIsNone(ca.backfill_voice(self.root, now, log, reel_check=lambda r, p: ["OCR_TEXT_MISSING:x"]))
+            self.assertNotIn("voice", json.loads(spec_path.read_text()))
+            self.assertEqual(ca.backfill_voice(self.root, now, log, reel_check=lambda r, p: []), kit)
+            self.assertIsNone(ca.backfill_voice(self.root, now, log))         # has its voice now
+        new = json.loads(spec_path.read_text())
+        self.assertEqual(fake.calls[-len(made["say"]):], made["say"])
+        self.assertEqual([ln["text"] for ln in new["voice"]["lines"]], made["say"])
+        self.assertEqual(new["format_reel"]["say"], made["say"])
+        # already posted: left alone
+        ca.save(spec_path, spec)
+        ca.save(self.root / "r11/design_kit/published.json", {"items": {"20261230-am-reel": {"status": "PUBLISHED"}}})
+        with mock.patch.dict("os.environ", {"SARVAM_API_KEY": "k"}), mock.patch.object(vo, "Sarvam", return_value=fake):
+            self.assertIsNone(ca.backfill_voice(self.root, now, {"concepts": {}}))
+
     def test_f11_format_samples_report_each_format(self):
         with mock.patch("reel_formats.FPS", 5):
             rep = ca.format_samples(self.root, FormatStudio(), kinds=("options", "world_style"), voice_client=FakeVoice(),

@@ -134,6 +134,13 @@ def _caption(ca, head: str, lines: list[str], tail: str = "", tags=("DesignInfra
 
 
 # ---------- options ----------
+def options_say(word: str, titles: list[str]) -> list[str]:
+    n = len(titles)
+    return ([f"आपका {word} कौन सा? {NUM_HI[n - 1]} style देखो, और comment में number बताओ।"]
+            + [f"नंबर {NUM_HI[i]}: {t}।" for i, t in enumerate(titles)]
+            + [f"कौन सा पसंद आया? Comment में एक से {NUM_HI[n - 1]} तक number लिखो।"])
+
+
 def make_options(ca, root: Path, log: dict) -> dict:
     lib = [e for e in library(ca, root, log) if not e.get("side")]
     hist = history(log)
@@ -170,9 +177,7 @@ def make_options(ca, root: Path, log: dict) -> dict:
           "hook": {"eyebrow": f"{n} options", "title": f"Aapka {word} kaunsa?",
                    "sub": f"{n} style, comment karo 1 se {n}", "images": [1 % n, 3 % n, 0]},
           "items": items, "ask": {"grid": True, "title": "Kaunsa pasand?", "sub": f"Comment karo 1 se {n}"}}
-    say = ([f"आपका {word} कौन सा? {NUM_HI[n - 1]} style देखो, और comment में number बताओ।"]
-           + [f"नंबर {NUM_HI[i]}: {it['title']}।" for i, it in enumerate(items)]
-           + [f"कौन सा पसंद आया? Comment में एक से {NUM_HI[n - 1]} तक number लिखो।"])
+    say = options_say(word, [it["title"] for it in items])
     caption = _caption(ca, f"Aapka {word} kaunsa? 1 se {n} comment karo 👇",
                        [f"{i + 1}. {it['title']}: {it['sub']}" for i, it in enumerate(items)],
                        tags=("DesignInfra", "DelhiNCRInteriors", "InteriorDesign", f"{fam.replace(' ', '')}Design"))
@@ -391,11 +396,28 @@ def check_text(fr: dict) -> None:
 def apply(spec: dict, made: dict, voice: dict | None = None) -> dict:
     """The kit's reel becomes the format reel; the carousel stays as it is."""
     fr = {k: v for k, v in made["format_reel"].items() if k not in ("key", "stock_ids")}
+    fr["say"] = list(made["say"])          # kept, so the voice can be added later (backfill_voice)
     spec = dict(spec, reel_style=made["format_reel"]["kind"], format_reel=fr, reel_caption=made["caption"])
     spec.pop("voice", None)
     if voice:
         spec["voice"] = voice
     return spec
+
+
+def say_for(fr: dict) -> list[str] | None:
+    """The spoken lines of a format reel: stored with it, or (kits made before they were stored) rebuilt from
+    the topic bank. None when they cannot be rebuilt."""
+    if fr.get("say"):
+        return list(fr["say"])
+    kind = fr.get("kind")
+    if kind == "options":
+        m = re.fullmatch(r"Aapka (.+) kaunsa\?", fr["hook"]["title"])
+        return options_say(m.group(1), [it["title"] for it in fr["items"]]) if m else None
+    if kind in tb.SERIES:
+        topic = next((t for t in tb.SERIES[kind] if t["title"] == fr["hook"]["title"]), None)
+        if topic and [it["title"] for it in topic["items"]] == [it["title"] for it in fr["items"]]:
+            return [topic["say"]] + [it["say"] for it in topic["items"]] + [topic["ask_say"]]
+    return None
 
 
 def record(made: dict) -> dict:
