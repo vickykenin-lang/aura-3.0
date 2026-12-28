@@ -3,9 +3,9 @@
   "status": "AUTO_GENERATED",
   "publishing": false,
   "builder_version": 6,
-  "built_at": "2026-12-28T01:59:38Z",
+  "built_at": "2026-12-28T19:27:24Z",
   "spec": "auto-20261230.json",
-  "spec_sha256": "442807f18c735c15189059cb13927e32d22f04edaaeed7b7c5fb767ff9b36b6c",
+  "spec_sha256": "79d227757acceac58d7457c398b0a5579d014ea41b779a29310df395f6e5a290",
   "source": {
     "path": "campaigns/r11/concepts/auto-20261230.jpg",
     "sha256": "6e5e728963ca9ee23d4c44243b5bd16db74c806c02d3f492339e248c66ef1758",
@@ -86,15 +86,116 @@
       "kind": "reel",
       "width": 1080,
       "height": 1920,
-      "seconds": 12.1,
-      "sha256": "f9bde46674b9443172dade834515b116166d8a9108f028f13e8c1c2143e5c938",
-      "bytes": 5586912
+      "seconds": 24.35,
+      "ocr_frames": [
+        {
+          "t": 1.2,
+          "texts": [
+            "Sample flat itna bada kyun lagta hai?",
+            "4 tricks jo aapko pata honi chahiye"
+          ],
+          "box": [
+            40,
+            300,
+            1040,
+            1130
+          ],
+          "phone": false
+        },
+        {
+          "t": 4.41,
+          "texts": [
+            "Chhota furniture",
+            "Aksar bed aur sofa normal size se chhote rakhe jaate hain"
+          ],
+          "box": [
+            40,
+            960,
+            1040,
+            1545
+          ],
+          "phone": true
+        },
+        {
+          "t": 8.01,
+          "texts": [
+            "Har light on",
+            "Saari warm lights jali hon to kamra bada aur mehenga lagta hai"
+          ],
+          "box": [
+            40,
+            960,
+            1040,
+            1545
+          ],
+          "phone": true
+        },
+        {
+          "t": 11.61,
+          "texts": [
+            "Badi mirror",
+            "Mirror kamre ko asal se zyada gehra dikhata hai"
+          ],
+          "box": [
+            40,
+            960,
+            1040,
+            1545
+          ],
+          "phone": true
+        },
+        {
+          "t": 15.21,
+          "texts": [
+            "Saamaan gayab",
+            "Na bhari almari, na kapde. Asli ghar mein ye sab hoga"
+          ],
+          "box": [
+            40,
+            960,
+            1040,
+            1545
+          ],
+          "phone": true
+        },
+        {
+          "t": 18.81,
+          "texts": [
+            "Tape le jao",
+            "Apne bed ka size floor par naap ke dekho"
+          ],
+          "box": [
+            40,
+            960,
+            1040,
+            1545
+          ],
+          "phone": true
+        },
+        {
+          "t": 21.93,
+          "texts": [
+            "Aapke saath aisa hua hai?",
+            "Comment mein batao"
+          ],
+          "box": [
+            40,
+            560,
+            1040,
+            1140
+          ],
+          "phone": false
+        }
+      ],
+      "voice": false,
+      "sha256": "1b32f297ccfd4688caf0443169e6cc66fc80a950b59e99fc56362bcabd15e21e",
+      "bytes": 11693858
     },
     {
       "file": "reel_caption.txt",
       "kind": "reel_caption",
-      "sha256": "a45df724865e95abf23b14f67e0b28740652f12462224deb0e887cee62094e6e",
-      "bytes": 281
+      "sha256": "f0a2102cb2c3fc69cc3d0a1f64cd6565b9c1cbac48ec1adddb7f534db43c504d",
+      "bytes": 727
     },
     {
       "file": "caption.txt",

@@ -1387,16 +1387,22 @@
           }
         }
       ],
-      "views": null
+      "views": null,
+      "reel_format": {
+        "kind": "psychology",
+        "key": "sample-flat",
+        "images": [
+          "campaigns/r11/concepts/auto-20261204.jpg",
+          "campaigns/r11/concepts/auto-20261217.jpg",
+          "campaigns/r11/concepts/auto-20261229.jpg",
+          "campaigns/r11/concepts/auto-20261224.jpg",
+          "campaigns/r11/concepts/auto-20261202.jpg"
+        ],
+        "status": "made"
+      }
     }
   },
   "events": [
-    {
-      "at": "2026-12-09T01:53:22Z",
-      "day": "2026-12-11",
-      "result": "created",
-      "kit": "auto-20261211"
-    },
     {
       "at": "2026-12-09T02:57:04Z",
       "result": "views_added",
@@ -1740,6 +1746,11 @@
       "at": "2026-12-28T19:08:42Z",
       "result": "format_added",
       "kit": "auto-20261229"
+    },
+    {
+      "at": "2026-12-28T19:23:21Z",
+      "result": "format_added",
+      "kit": "auto-20261230"
     }
   ],
   "views_tried": [
@@ -1764,6 +1775,7 @@
     "error": "STUDIO_429:daily_cap_reached:"
   },
   "formats_tried": [
-    "auto-20261229"
+    "auto-20261229",
+    "auto-20261230"
   ]
 }
