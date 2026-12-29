@@ -3,9 +3,9 @@
   "status": "AUTO_GENERATED",
   "publishing": false,
   "builder_version": 6,
-  "built_at": "2026-12-29T02:33:19Z",
+  "built_at": "2026-12-29T03:10:01Z",
   "spec": "auto-20261231.json",
-  "spec_sha256": "0ee50c572a2e281feecb2d4c9f574d79e9054b4a1f46bcec3453439c1b4ebc4a",
+  "spec_sha256": "8f35839a9f2d21323016178659efe89cdb78f60b1979723656eb09cdeb4ff1ed",
   "source": {
     "path": "campaigns/r11/concepts/auto-20261231.jpg",
     "sha256": "23aa6d260b0c55bd62eb59148d09a91d07e681e6a9ea2d40ef66fca8bcd43769",
@@ -86,7 +86,7 @@
       "kind": "reel",
       "width": 1080,
       "height": 1920,
-      "seconds": 19.95,
+      "seconds": 16.55,
       "ocr_frames": [
         {
           "t": 1.2,
@@ -119,19 +119,6 @@
         {
           "t": 7.69,
           "texts": [
-            "Gol mehraab wale darwaze aur niche"
-          ],
-          "box": [
-            40,
-            960,
-            1040,
-            1545
-          ],
-          "phone": true
-        },
-        {
-          "t": 11.09,
-          "texts": [
             "Lights aur handles mein sunehri chamak"
           ],
           "box": [
@@ -143,7 +130,7 @@
           "phone": true
         },
         {
-          "t": 14.49,
+          "t": 11.09,
           "texts": [
             "Humara concept",
             "Marble-look wall, arch niche aur brass lights"
@@ -157,7 +144,7 @@
           "phone": true
         },
         {
-          "t": 17.53,
+          "t": 14.13,
           "texts": [
             "Aapke ghar mein kaunsa style?",
             "Comment mein batao"
@@ -172,14 +159,14 @@
         }
       ],
       "voice": false,
-      "sha256": "9f9f8379d961f5eb832fe018f0f61bff1fdfe81899c7d8f913678f6eb3e3bc5c",
-      "bytes": 9189461
+      "sha256": "aa911d78081d7fedb6bb79b38bbb0f6d641df2b19e8727ccc9852f39c861063f",
+      "bytes": 7452905
     },
     {
       "file": "reel_caption.txt",
       "kind": "reel_caption",
-      "sha256": "4ea79f442c7e906a26d388b79402c6a235e852c752947b128aaab521f71e646a",
-      "bytes": 637
+      "sha256": "e7b078cc2263932d5b61b0197eb1e234003331ec95deb2755f503d60d7e32111",
+      "bytes": 589
     },
     {
       "file": "caption.txt",

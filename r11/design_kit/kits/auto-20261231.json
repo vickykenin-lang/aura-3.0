@@ -2,7 +2,7 @@
   "schema_version": 1,
   "template": "auto_v1",
   "cover": "hero",
-  "reel_style": "detail_tour",
+  "reel_style": "world_style",
   "kit_id": "r11-kit-auto-20261231",
   "status": "AUTO_GENERATED",
   "publishing": false,
@@ -175,6 +175,68 @@
       ]
     }
   },
-  "reel_caption": "Sage Oasis ✨ Sage, rust and brass accents\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #IndianContemporary #DelhiNCRHomes #LivingRoomDesign",
-  "caption": "Sage Oasis ✨\n\nSage, rust aur brass ka combination dekh kar mana nahi kar paayenge! Practical tip: dhurrie ke neeche table lamp rakhna, light ko evenly distribute karta hai\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #IndianContemporary #DelhiNCRHomes #LivingRoomDesign"
+  "reel_caption": "Italian style ka raaz, aur Indian ghar mein kaise laayein ✨\n\n1. Marble: Deewar aur floor par marble ki chamak\n2. Brass: Lights aur handles mein sunehri chamak\nIndian ghar mein: Marble-look wall, arch niche aur brass lights\n\nPhotos: Cihad YILDIZ, Max Vakhtbovych on Pexels (pexels.com). Last picture: our design concept.\n\nAapke ghar mein kaunsa style? Comment mein batao 👇\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #ItalianStyle #InteriorDesign",
+  "caption": "Sage Oasis ✨\n\nSage, rust aur brass ka combination dekh kar mana nahi kar paayenge! Practical tip: dhurrie ke neeche table lamp rakhna, light ko evenly distribute karta hai\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #IndianContemporary #DelhiNCRHomes #LivingRoomDesign",
+  "format_reel": {
+    "kind": "world_style",
+    "images": [
+      {
+        "path": "campaigns/r11/concepts/auto-20261231-stock1.jpg",
+        "sha256": "073717c8cd7a2ae55af20c1146aa0c58ecfc825dc87247279d5e70e33c312e31",
+        "credit": "Photo: Cihad YILDIZ / Pexels"
+      },
+      {
+        "path": "campaigns/r11/concepts/auto-20261231-stock2.jpg",
+        "sha256": "c414530de7c71b0057213f7ef53dce7604e97e03554335e566f8c77219876caf",
+        "credit": "Photo: Max Vakhtbovych / Pexels"
+      },
+      {
+        "path": "campaigns/r11/concepts/auto-20261231-world.jpg",
+        "sha256": "8debbd58a744dec2d9fb2f38d774241ad6db0637be5fea61f9529062c7080ebf"
+      }
+    ],
+    "hook": {
+      "eyebrow": "Duniya ke styles",
+      "title": "Italian style ka raaz",
+      "sub": "Aur Indian ghar mein kaise laayein",
+      "images": [
+        0,
+        1,
+        2
+      ]
+    },
+    "items": [
+      {
+        "image": 0,
+        "tag": "Pehchaan 1",
+        "title": "Marble",
+        "sub": "Deewar aur floor par marble ki chamak"
+      },
+      {
+        "image": 1,
+        "tag": "Pehchaan 2",
+        "title": "Brass",
+        "sub": "Lights aur handles mein sunehri chamak"
+      },
+      {
+        "image": 2,
+        "tag": "Indian ghar mein",
+        "title": "Humara concept",
+        "sub": "Marble-look wall, arch niche aur brass lights",
+        "count": false
+      }
+    ],
+    "ask": {
+      "title": "Aapke ghar mein kaunsa style?",
+      "sub": "Comment mein batao",
+      "image": 2
+    },
+    "say": [
+      "Italian style का राज़, और Indian घर में इसे कैसे लाएँ।",
+      "पहली पहचान: दीवार और floor पर marble की चमक।",
+      "दूसरी: lights और handles में सुनहरी चमक।",
+      "Indian घर में: marble-look wall, arch niche और brass lights।",
+      "आपके घर में कौन सा style है? Comment में बताओ।"
+    ]
+  }
 }

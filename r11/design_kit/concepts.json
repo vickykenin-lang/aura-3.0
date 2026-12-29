@@ -1439,27 +1439,21 @@
       "views": null,
       "reel_format": {
         "kind": "world_style",
-        "key": "",
-        "images": [],
-        "stock_ids": [
-          18721641,
-          27595791,
-          38748256,
-          6301175,
-          7722158,
-          28293518
+        "key": "italian",
+        "images": [
+          "campaigns/r11/concepts/auto-20261231-stock1.jpg",
+          "campaigns/r11/concepts/auto-20261231-stock2.jpg",
+          "campaigns/r11/concepts/auto-20261231-world.jpg"
         ],
-        "status": "failed: 'Arch' said over a photo with no arch, 29 Dec; made again with each photo matched to its feature"
+        "stock_ids": [
+          36669323,
+          6394512
+        ],
+        "status": "made"
       }
     }
   },
   "events": [
-    {
-      "at": "2026-12-11T01:53:36Z",
-      "day": "2026-12-13",
-      "result": "created",
-      "kit": "auto-20261213"
-    },
     {
       "at": "2026-12-11T02:43:12Z",
       "result": "views_added",
@@ -1802,6 +1796,11 @@
       "at": "2026-12-29T02:30:05Z",
       "result": "format_added",
       "kit": "auto-20261231"
+    },
+    {
+      "at": "2026-12-29T03:07:34Z",
+      "result": "format_added",
+      "kit": "auto-20261231"
     }
   ],
   "views_tried": [
@@ -1827,7 +1826,8 @@
   },
   "formats_tried": [
     "auto-20261229",
-    "auto-20261230"
+    "auto-20261230",
+    "auto-20261231"
   ],
   "voice_tries": {}
 }
