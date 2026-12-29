@@ -3,9 +3,9 @@
   "status": "AUTO_GENERATED",
   "publishing": false,
   "builder_version": 6,
-  "built_at": "2026-12-29T01:59:28Z",
+  "built_at": "2026-12-29T02:33:19Z",
   "spec": "auto-20261231.json",
-  "spec_sha256": "cafc57d70e9835ca658ace7ee1a3dc663f03984607d2c6ad0451ed2ef4f529e8",
+  "spec_sha256": "0ee50c572a2e281feecb2d4c9f574d79e9054b4a1f46bcec3453439c1b4ebc4a",
   "source": {
     "path": "campaigns/r11/concepts/auto-20261231.jpg",
     "sha256": "23aa6d260b0c55bd62eb59148d09a91d07e681e6a9ea2d40ef66fca8bcd43769",
@@ -46,8 +46,8 @@
       "kind": "carousel_slide",
       "width": 1080,
       "height": 1350,
-      "sha256": "90edbaef53c96da69075ce63d2e2ec9098afad4bc754eebc23d9cf0314d95c4c",
-      "bytes": 483461
+      "sha256": "fb85d933614fba54f2daf39b5446c26e3e92ea189403211b4f540fe1f50769db",
+      "bytes": 484665
     },
     {
       "file": "slide2.jpg",
@@ -172,14 +172,14 @@
         }
       ],
       "voice": false,
-      "sha256": "75e4fbc9c770e59d785e88dde5997ed1d6c0d9f0dfe990303088fee3504cb0fe",
-      "bytes": 12046398
+      "sha256": "9f9f8379d961f5eb832fe018f0f61bff1fdfe81899c7d8f913678f6eb3e3bc5c",
+      "bytes": 9189461
     },
     {
       "file": "reel_caption.txt",
       "kind": "reel_caption",
-      "sha256": "2da694e3d1bfec5df22f91a56fd2c75f844ee1ca554ba223d25a7fb77ba9950e",
-      "bytes": 641
+      "sha256": "4ea79f442c7e906a26d388b79402c6a235e852c752947b128aaab521f71e646a",
+      "bytes": 637
     },
     {
       "file": "caption.txt",
