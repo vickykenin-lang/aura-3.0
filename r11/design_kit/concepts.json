@@ -1400,14 +1400,62 @@
         ],
         "status": "made"
       }
+    },
+    "auto-20261231": {
+      "created_at": "2026-12-29T01:56:51Z",
+      "kit": "auto-20261231",
+      "room": "living room",
+      "style": "Indian contemporary",
+      "dna": {
+        "room": "living room",
+        "label": "Living room",
+        "style": "Indian contemporary",
+        "palette": "sage, rust and brass",
+        "hero": "a terrazzo surface with brass inlay strips",
+        "ceiling": "a coffered ceiling with recessed panels",
+        "light": "evening ambience with warm lamps and accent lights on",
+        "camera": "three-quarter view from beside the main furniture"
+      },
+      "title": "Sage Oasis",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "photorealistic": true,
+            "matches_room": true,
+            "distorted_or_broken_objects": false,
+            "people_present": false,
+            "text_or_logos": false,
+            "premium_designer_look": true,
+            "quality": 9
+          }
+        }
+      ],
+      "views": null,
+      "reel_format": {
+        "kind": "world_style",
+        "key": "italian",
+        "images": [
+          "campaigns/r11/concepts/auto-20261231-stock1.jpg",
+          "campaigns/r11/concepts/auto-20261231-stock2.jpg",
+          "campaigns/r11/concepts/auto-20261231-stock3.jpg",
+          "campaigns/r11/concepts/auto-20261231-world.jpg"
+        ],
+        "stock_ids": [
+          18721641,
+          27595791,
+          38748256
+        ],
+        "status": "made"
+      }
     }
   },
   "events": [
-    {
-      "at": "2026-12-09T02:57:04Z",
-      "result": "views_added",
-      "kit": "auto-20261211"
-    },
     {
       "at": "2026-12-10T01:52:57Z",
       "day": "2026-12-12",
@@ -1751,6 +1799,12 @@
       "at": "2026-12-28T19:23:21Z",
       "result": "format_added",
       "kit": "auto-20261230"
+    },
+    {
+      "at": "2026-12-29T01:56:51Z",
+      "day": "2026-12-31",
+      "result": "created",
+      "kit": "auto-20261231"
     }
   ],
   "views_tried": [
