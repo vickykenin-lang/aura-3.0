@@ -226,6 +226,7 @@ class ContentAgentTests(unittest.TestCase):
         self.assertEqual(ca.run(self.root, FakeStudio(), now, ca.render_check)["created"], ["auto-20261126"])
 
     def test_c4_bad_brief_retried_then_logged(self):
+        self.assertTrue(ca.check_brief(dict(BRIEF, subtitle=":rust and brass accents")))
         bad = dict(BRIEF, problem="Sirf ₹2 lakh mein poora living room! " * 2)
         st = FakeStudio(brief=bad)
         out = ca.run(self.root, st, datetime(2026, 11, 23, 10, 30, tzinfo=IST), ca.render_check)
@@ -823,6 +824,8 @@ class ContentAgentTests(unittest.TestCase):
 # ---------- the new reel formats (founder, 28 Dec 2026: "Sare format lo random") ----------
 LIB = [("Bedroom", "Modern luxury"), ("Bedroom", "Japandi"), ("Guest room", "Quiet luxury"), ("Bedroom", "Vibrant"),
        ("Living room", "Contemporary"), ("Dining", "Warm minimal"), ("Home office", "Industrial"), ("Kids room", "Playful")]
+GOOD_STOCK = {"home_room": True, "people_present": False, "religious_place_or_art": False, "text_or_logos": False,
+              "photorealistic": True, "shows_style": True, "quality": 8}
 GOOD_BEFORE = {"same_room_and_camera": True, "plain_undesigned_room": True, "photorealistic": True,
                "people_present": False, "text_or_logos": False}
 
@@ -831,16 +834,16 @@ class FormatStudio(FakeStudio):
     """FakeStudio that also answers the checks of the before picture and of stock photos."""
     def __init__(self, before_qa=None, stock_qa=None, **kw):
         super().__init__(**kw)
-        self.before_qa, self.stock_qa = before_qa, stock_qa
+        self.before_qa, self.stock_qa, self.prompts = before_qa, stock_qa, []
 
     def vision(self, prompt, images, schema=None, max_tokens=500):
+        self.prompts.append(prompt)
         if "should show the same" in prompt:
             self.calls.append("vision")
             return json.dumps(self.before_qa or GOOD_BEFORE)
-        if "Judge this photo for an interior design studio's reel" in prompt:
+        if "Judge this photo for an interior design studio's reel about" in prompt:
             self.calls.append("vision")
-            return json.dumps(self.stock_qa or {"interior_room": True, "people_present": False, "text_or_logos": False,
-                                                "photorealistic": True, "shows_style": True, "quality": 8})
+            return json.dumps(self.stock_qa or GOOD_STOCK)
         return super().vision(prompt, images, schema, max_tokens)
 
 
@@ -1076,10 +1079,14 @@ class FormatReelTests(unittest.TestCase):
         self.assertIn(tb.WORLD_STYLES[0]["restyle"], st.view_prompts[-1])
         self.assertEqual(fm.record(made)["stock_ids"], fr["stock_ids"])
         # no photo passes the check: that style is skipped, not shown with bad photos
-        st2 = FormatStudio(stock_qa={"interior_room": True, "people_present": True, "text_or_logos": False,
-                                     "photorealistic": True, "shows_style": True, "quality": 9})
-        with self.assertRaisesRegex(fm.FormatUnavailable, "FORMAT_NO_WORLD_STYLE_TODAY"):
-            self.make("world_style", st2, FakePexels(), kit="auto-20270103")
+        # a person (even reflected in a mirror), a palace or church instead of a home, religious art: never shown
+        for bad in ({"people_present": True}, {"home_room": False}, {"religious_place_or_art": True}):
+            st2 = FormatStudio(stock_qa=dict(GOOD_STOCK, **bad))
+            with self.assertRaisesRegex(fm.FormatUnavailable, "FORMAT_NO_WORLD_STYLE_TODAY"):
+                self.make("world_style", st2, FakePexels(), kit="auto-20270103")
+        st3 = FormatStudio()
+        self.make("world_style", st3, FakePexels(), kit="auto-20270104")
+        self.assertIn("reflected in a mirror", next(p for p in st3.prompts if "reel about" in p))
 
     @mock.patch("reel_formats.FPS", 5)
     def test_f8_format_reel_with_voice_builds_and_reads_back(self):

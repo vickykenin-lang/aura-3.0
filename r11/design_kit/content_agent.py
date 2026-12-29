@@ -407,6 +407,10 @@ def check_brief(b: dict) -> list[str]:
         for s in sols:
             if not str(s).strip() or len(str(s)) > 64:
                 issues.append(f"solution too long or empty (max 64): {str(s)[:40]}")
+    for k in ("title", "subtitle", "fix_title", "problem", "reel_line"):   # 29 Dec 2026: ":rust and brass accents"
+        v = str(b.get(k, "")).strip()
+        if v and not v[0].isalnum():
+            issues.append(f"{k} must start with a letter or digit: {v[:30]}")
     for k in ("title", "subtitle", "fix_title", "problem", "reel_line", "caption_body"):
         if BANNED.search(str(b.get(k, ""))):
             issues.append(f"{k} mentions a price, offer, link, phone number or percentage")

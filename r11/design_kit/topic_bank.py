@@ -242,7 +242,7 @@ CONTRACTOR = [
 # Design styles of the world, brought into an Indian flat: the founder's idea of 27 Dec 2026. "query" finds
 # photos on Pexels; "restyle" tells the edit model how to turn one of our Delhi NCR concepts into the style.
 WORLD_STYLES = [
-    {"id": "italian", "name": "Italian", "query": "italian interior marble", "room": ("Living room", "Dining", "Foyer"),
+    {"id": "italian", "name": "Italian", "query": "italian home interior marble living room", "room": ("Living room", "Dining", "Foyer"),
      "signature": [("Marble", "Deewar aur floor par marble ki chamak", "पहली पहचान: दीवार और floor पर marble की चमक।"),
                    ("Arch", "Gol mehraab wale darwaze aur niche", "दूसरी: गोल मेहराब वाले दरवाज़े और niche।"),
                    ("Brass", "Lights aur handles mein sunehri chamak", "तीसरी: lights और handles में सुनहरी चमक।")],
@@ -250,7 +250,7 @@ WORLD_STYLES = [
      "indian_say": "Indian घर में: marble-look wall, arch niche और brass lights।",
      "restyle": ("Italian luxury style: a book-matched white marble feature wall, an arched niche with soft "
                  "lighting, brass pendant lights and brass details, symmetric layout, cream upholstery")},
-    {"id": "ottoman", "name": "Ottoman", "query": "turkish interior tiles", "room": ("Living room", "Foyer", "Guest room"),
+    {"id": "ottoman", "name": "Ottoman", "query": "turkish home interior tiles", "room": ("Living room", "Foyer", "Guest room"),
      "signature": [("Patterned tiles", "Neele aur safed naqqashi wali tiles", "पहली पहचान: नीले और सफ़ेद नक़्क़ाशी वाली tiles।"),
                    ("Neechi baithak", "Deewar ke saath lambi gaddi wali baithak", "दूसरी: दीवार के साथ लंबी गद्दी वाली बैठक।"),
                    ("Lanterns", "Rangeen kaanch aur dhaatu ki lanterns", "तीसरी: रंगीन काँच और धातु की lanterns।")],
@@ -258,7 +258,7 @@ WORLD_STYLES = [
      "indian_say": "Indian घर में: खिड़की पर बैठक, pattern tile और lantern।",
      "restyle": ("Ottoman Turkish style: blue and white patterned Iznik-style tiles on one wall, a low built-in "
                  "divan seat with many cushions along the wall, hanging pierced metal lanterns, a rich patterned rug")},
-    {"id": "moroccan", "name": "Moroccan", "query": "moroccan interior", "room": ("Living room", "Balcony", "Powder room"),
+    {"id": "moroccan", "name": "Moroccan", "query": "moroccan home living room", "room": ("Living room", "Balcony", "Powder room"),
      "signature": [("Zellige tiles", "Haath se bani chamakdar tiles", "पहली पहचान: हाथ से बनी चमकदार zellige tiles।"),
                    ("Nukeela arch", "Darwaze aur khidki par mehraab", "दूसरी: दरवाज़े और खिड़की पर मेहराब।"),
                    ("Jaali lanterns", "Deewar par roshni ke design", "तीसरी: जाली वाली lanterns, दीवार पर रोशनी के design।")],
@@ -266,7 +266,7 @@ WORLD_STYLES = [
      "indian_say": "Indian घर में: tile backsplash, arch और lantern light।",
      "restyle": ("Moroccan style: glossy handmade zellige tiles in deep green on one wall, a pointed Moorish arch "
                  "niche, pierced brass lanterns casting patterns, terracotta and warm earthy colours, a kilim rug")},
-    {"id": "japandi", "name": "Japandi", "query": "japandi bedroom interior", "room": ("Bedroom", "Guest room", "Home office"),
+    {"id": "japandi", "name": "Japandi", "query": "japandi bedroom", "room": ("Bedroom", "Guest room", "Home office"),
      "signature": [("Neecha furniture", "Zameen ke paas bed aur baithak", "पहली पहचान: ज़मीन के पास bed और बैठक।"),
                    ("Halki lakdi", "Oak aur bamboo jaisi halki lakdi", "दूसरी: oak और bamboo जैसी हल्की लकड़ी।"),
                    ("Kam saamaan", "Sirf zaroori cheezein, khuli jagah", "तीसरी: सिर्फ़ ज़रूरी चीज़ें, खुली जगह।")],
@@ -274,7 +274,7 @@ WORLD_STYLES = [
      "indian_say": "Indian घर में: low bed, sliding wardrobe और हल्की लकड़ी।",
      "restyle": ("Japandi style: a low platform bed in light oak, slatted wood details, paper lantern lights, "
                  "beige and off-white linen, very little decor, calm minimal layout")},
-    {"id": "scandinavian", "name": "Scandinavian", "query": "scandinavian living room",
+    {"id": "scandinavian", "name": "Scandinavian", "query": "scandinavian home living room",
      "room": ("Guest room", "Kids room", "Living room"),
      "signature": [("Safed aur halka", "Safed deewar aur halki lakdi ka floor", "पहली पहचान: सफ़ेद दीवार और हल्की लकड़ी का floor।"),
                    ("Kapde ki garmahat", "Wool throw, rug aur cushions", "दूसरी: wool throw, rug और cushions की गर्माहट।"),
@@ -283,7 +283,7 @@ WORLD_STYLES = [
      "indian_say": "Indian घर में: guest या kids room में हल्की wood finish।",
      "restyle": ("Scandinavian style: white walls, light ash wood furniture with simple shapes, a chunky wool "
                  "throw and a textured rug, soft grey and white textiles, plants, bright and airy")},
-    {"id": "french", "name": "French", "query": "parisian apartment interior", "room": ("Bedroom", "Living room", "Dining"),
+    {"id": "french", "name": "French", "query": "parisian apartment living room", "room": ("Bedroom", "Living room", "Dining"),
      "signature": [("Wall moulding", "Deewar par panel moulding", "पहली पहचान: दीवार पर panel moulding।"),
                    ("Herringbone floor", "Lakdi ka V pattern floor", "दूसरी: लकड़ी का V pattern floor।"),
                    ("Marble aur mirror", "Marble aur sunehra mirror", "तीसरी: marble और सुनहरा mirror।")],
@@ -291,7 +291,7 @@ WORLD_STYLES = [
      "indian_say": "Indian घर में: panel moulding और herringbone wooden floor।",
      "restyle": ("Parisian French style: white walls with classic panel mouldings, herringbone oak floor, a "
                  "marble console with a gilded round mirror, soft neutral upholstery, an elegant chandelier")},
-    {"id": "mediterranean", "name": "Mediterranean", "query": "mediterranean interior white",
+    {"id": "mediterranean", "name": "Mediterranean", "query": "mediterranean home interior white",
      "room": ("Balcony", "Living room", "Dining"),
      "signature": [("Safed deewar", "Chuna jaisi safed textured deewar", "पहली पहचान: चूना जैसी सफ़ेद textured दीवार।"),
                    ("Neela rang", "Darwaze aur cushion mein neela", "दूसरी: दरवाज़े और cushion में नीला रंग।"),
@@ -300,7 +300,7 @@ WORLD_STYLES = [
      "indian_say": "Indian घर में ये balcony और terrace के लिए सबसे आसान है।",
      "restyle": ("Mediterranean style: white limewash textured walls, soft arches, blue accents in cushions and "
                  "a painted door, terracotta floor tiles, olive trees in terracotta pots, rattan and linen")},
-    {"id": "art-deco", "name": "Art Deco", "query": "art deco interior", "room": ("Bar unit", "Living room", "Powder room"),
+    {"id": "art-deco", "name": "Art Deco", "query": "art deco home living room", "room": ("Bar unit", "Living room", "Powder room"),
      "signature": [("Geometric design", "Fan aur zigzag jaise pattern", "पहली पहचान: fan और zigzag जैसे pattern।"),
                    ("Velvet", "Gehre rang ka velvet furniture", "दूसरी: गहरे रंग का velvet furniture।"),
                    ("Gold aur black", "Sunehri aur kaali jodi", "तीसरी: सुनहरी और काली जोड़ी।")],

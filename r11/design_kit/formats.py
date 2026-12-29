@@ -272,21 +272,32 @@ def make_before_after(ca, root: Path, studio, kit: str, img: Image.Image, room: 
 
 # ---------- styles of the world ----------
 STOCK_QA = {"type": "object", "properties": {
-    "interior_room": {"type": "boolean"}, "people_present": {"type": "boolean"}, "text_or_logos": {"type": "boolean"},
-    "photorealistic": {"type": "boolean"}, "shows_style": {"type": "boolean"}, "quality": {"type": "integer"}},
-    "required": ["interior_room", "people_present", "text_or_logos", "photorealistic", "shows_style", "quality"]}
+    "home_room": {"type": "boolean"}, "people_present": {"type": "boolean"}, "religious_place_or_art": {"type": "boolean"},
+    "text_or_logos": {"type": "boolean"}, "photorealistic": {"type": "boolean"}, "shows_style": {"type": "boolean"},
+    "quality": {"type": "integer"}},
+    "required": ["home_room", "people_present", "religious_place_or_art", "text_or_logos", "photorealistic",
+                 "shows_style", "quality"]}
 
 
 def _style_ok(ca, studio, im: Image.Image, ws: dict) -> bool:
+    """A stock photo for the reel: a room of a home in that style, nobody in it (not even reflected), nothing
+    religious, no text. 29 Dec 2026: a palace mirror with the photographer reflected in it and a church altar got
+    through a looser check."""
     if len(ca.ocr_words(im)) >= 2:
         return False
     marks = ", ".join(s[0].lower() for s in ws["signature"])
     qa = ca.parse_json(studio.vision(
-        f"Judge this photo for an interior design studio's reel about {ws['name']} interior style. Return JSON: "
-        "interior_room (true if it shows the inside of a room), people_present, text_or_logos (any letters, signage "
-        f"or watermark), photorealistic, shows_style (true if it clearly shows {ws['name']} style, e.g. {marks}), "
-        "quality (0-10, be strict). Reply with one JSON object only.", [ca.jpeg(im, 85, 1024)], STOCK_QA))
-    return (qa.get("interior_room") is True and qa.get("people_present") is False and qa.get("text_or_logos") is False
+        f"Judge this photo for an interior design studio's reel about {ws['name']} style for homes. Return JSON: "
+        "home_room (true only if it shows a room of a home or apartment: living room, bedroom, dining, kitchen, "
+        "bathroom; false for a museum, palace hall, church, temple, hotel lobby, shop, restaurant or office), "
+        "people_present (true if any real person or part of one is visible anywhere, including a person reflected "
+        "in a mirror, glass or window, such as the photographer; look closely at every mirror), "
+        "religious_place_or_art (true if it shows a church, temple, mosque, altar, tomb, crucifix, idol or other "
+        "religious art), text_or_logos (any letters, signage, plaque or watermark), photorealistic, shows_style "
+        f"(true if it clearly shows {ws['name']} style, e.g. {marks}), quality (0-10, be strict). Reply with one "
+        "JSON object only.", [ca.jpeg(im, 88, 1280)], STOCK_QA))
+    return (qa.get("home_room") is True and qa.get("people_present") is False
+            and qa.get("religious_place_or_art") is False and qa.get("text_or_logos") is False
             and qa.get("photorealistic") is True and qa.get("shows_style") is True
             and isinstance(qa.get("quality"), int) and qa["quality"] >= 7)
 
