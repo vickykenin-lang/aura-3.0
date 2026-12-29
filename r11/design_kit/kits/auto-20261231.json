@@ -2,7 +2,7 @@
   "schema_version": 1,
   "template": "auto_v1",
   "cover": "hero",
-  "reel_style": "world_style",
+  "reel_style": "detail_tour",
   "kit_id": "r11-kit-auto-20261231",
   "status": "AUTO_GENERATED",
   "publishing": false,
@@ -175,80 +175,6 @@
       ]
     }
   },
-  "reel_caption": "Italian style ka raaz, aur Indian ghar mein kaise laayein ✨\n\n1. Marble: Deewar aur floor par marble ki chamak\n2. Arch: Gol mehraab wale darwaze aur niche\n3. Brass: Lights aur handles mein sunehri chamak\nIndian ghar mein: Marble-look wall, arch niche aur brass lights\n\nPhotos: Hatice Ebrar Sal, Max Vakhtbovych on Pexels (pexels.com). Last picture: our design concept.\n\nAapke ghar mein kaunsa style? Comment mein batao 👇\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #ItalianStyle #InteriorDesign",
-  "caption": "Sage Oasis ✨\n\nSage, rust aur brass ka combination dekh kar mana nahi kar paayenge! Practical tip: dhurrie ke neeche table lamp rakhna, light ko evenly distribute karta hai\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #IndianContemporary #DelhiNCRHomes #LivingRoomDesign",
-  "format_reel": {
-    "kind": "world_style",
-    "images": [
-      {
-        "path": "campaigns/r11/concepts/auto-20261231-stock1.jpg",
-        "sha256": "d9dd764bab883a77ebcc096a199569ae0b0a82157b3fe8cc488e6ad7acf0d13a",
-        "credit": "Photo: Max Vakhtbovych / Pexels"
-      },
-      {
-        "path": "campaigns/r11/concepts/auto-20261231-stock2.jpg",
-        "sha256": "9221ad6f7b91b2281c0f2d3fc432a149c20da18eb6a036cb054534845f961aff",
-        "credit": "Photo: Max Vakhtbovych / Pexels"
-      },
-      {
-        "path": "campaigns/r11/concepts/auto-20261231-stock3.jpg",
-        "sha256": "0e3afe5d2e793b0301ff8645aeee71ccfcdbb3ce88562470f804b291b815fd92",
-        "credit": "Photo: Hatice Ebrar Sal / Pexels"
-      },
-      {
-        "path": "campaigns/r11/concepts/auto-20261231-world.jpg",
-        "sha256": "2aab837531ddb80c7c5a615751f7c677d1cfc8bc3e00e80adbca2ccd4199d7b4"
-      }
-    ],
-    "hook": {
-      "eyebrow": "Duniya ke styles",
-      "title": "Italian style ka raaz",
-      "sub": "Aur Indian ghar mein kaise laayein",
-      "images": [
-        0,
-        1,
-        3
-      ]
-    },
-    "items": [
-      {
-        "image": 0,
-        "tag": "Pehchaan 1",
-        "title": "Marble",
-        "sub": "Deewar aur floor par marble ki chamak"
-      },
-      {
-        "image": 1,
-        "tag": "Pehchaan 2",
-        "title": "Arch",
-        "sub": "Gol mehraab wale darwaze aur niche"
-      },
-      {
-        "image": 2,
-        "tag": "Pehchaan 3",
-        "title": "Brass",
-        "sub": "Lights aur handles mein sunehri chamak"
-      },
-      {
-        "image": 3,
-        "tag": "Indian ghar mein",
-        "title": "Humara concept",
-        "sub": "Marble-look wall, arch niche aur brass lights",
-        "count": false
-      }
-    ],
-    "ask": {
-      "title": "Aapke ghar mein kaunsa style?",
-      "sub": "Comment mein batao",
-      "image": 3
-    },
-    "say": [
-      "Italian style का राज़, और Indian घर में इसे कैसे लाएँ।",
-      "पहली पहचान: दीवार और floor पर marble की चमक।",
-      "दूसरी: गोल मेहराब वाले दरवाज़े और niche।",
-      "तीसरी: lights और handles में सुनहरी चमक।",
-      "Indian घर में: marble-look wall, arch niche और brass lights।",
-      "आपके घर में कौन सा style है? Comment में बताओ।"
-    ]
-  }
+  "reel_caption": "Sage Oasis ✨ Sage, rust and brass accents\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #IndianContemporary #DelhiNCRHomes #LivingRoomDesign",
+  "caption": "Sage Oasis ✨\n\nSage, rust aur brass ka combination dekh kar mana nahi kar paayenge! Practical tip: dhurrie ke neeche table lamp rakhna, light ko evenly distribute karta hai\n\nSwipe karein: problem → solution, 3 details to copy aur material palette 👉\n\nApne ghar ke liye free consultation chahiye? Bio link par details share karein ya WhatsApp karein: +91 82879 00789\n\nDesign concept for inspiration.\n\n#DesignInfra #DelhiNCRInteriors #IndianContemporary #DelhiNCRHomes #LivingRoomDesign"
 }

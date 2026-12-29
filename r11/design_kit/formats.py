@@ -274,18 +274,23 @@ def make_before_after(ca, root: Path, studio, kit: str, img: Image.Image, room: 
 STOCK_QA = {"type": "object", "properties": {
     "home_room": {"type": "boolean"}, "people_present": {"type": "boolean"}, "religious_place_or_art": {"type": "boolean"},
     "text_or_logos": {"type": "boolean"}, "photorealistic": {"type": "boolean"}, "shows_style": {"type": "boolean"},
-    "quality": {"type": "integer"}},
+    "quality": {"type": "integer"}, "features_seen": {"type": "array", "items": {"type": "integer"}}},
     "required": ["home_room", "people_present", "religious_place_or_art", "text_or_logos", "photorealistic",
-                 "shows_style", "quality"]}
+                 "shows_style", "quality", "features_seen"]}
+STOCK_LOOKS = 12                                   # stock photos judged (vision calls) per world style reel, at most
+ORD_HI = ("पहली पहचान", "दूसरी", "तीसरी")
 
 
-def _style_ok(ca, studio, im: Image.Image, ws: dict) -> bool:
-    """A stock photo for the reel: a room of a home in that style, nobody in it (not even reflected), nothing
-    religious, no text. 29 Dec 2026: a palace mirror with the photographer reflected in it and a church altar got
-    through a looser check."""
+def _stock_seen(ca, studio, im: Image.Image, ws: dict) -> set[int] | None:
+    """None when the photo must not be shown: not a room of a home in that style, anybody in it (even reflected),
+    anything religious, text. Otherwise the style's signature features (0-based) clearly visible in it, so each
+    frame only says what its photo shows. 29 Dec 2026: a palace mirror with the photographer reflected in it and a
+    church altar got through a looser check, and "Arch" was said over a photo without an arch."""
     if len(ca.ocr_words(im)) >= 2:
-        return False
-    marks = ", ".join(s[0].lower() for s in ws["signature"])
+        return None
+    sig = ws["signature"]
+    marks = ", ".join(t.lower() for t, _, _ in sig)
+    feats = "; ".join(f"{i + 1}. {t}: {sub}" for i, (t, sub, _) in enumerate(sig))
     qa = ca.parse_json(studio.vision(
         f"Judge this photo for an interior design studio's reel about {ws['name']} style for homes. Return JSON: "
         "home_room (true only if it shows a room of a home or apartment: living room, bedroom, dining, kitchen, "
@@ -294,12 +299,20 @@ def _style_ok(ca, studio, im: Image.Image, ws: dict) -> bool:
         "in a mirror, glass or window, such as the photographer; look closely at every mirror), "
         "religious_place_or_art (true if it shows a church, temple, mosque, altar, tomb, crucifix, idol or other "
         "religious art), text_or_logos (any letters, signage, plaque or watermark), photorealistic, shows_style "
-        f"(true if it clearly shows {ws['name']} style, e.g. {marks}), quality (0-10, be strict). Reply with one "
-        "JSON object only.", [ca.jpeg(im, 88, 1280)], STOCK_QA))
-    return (qa.get("home_room") is True and qa.get("people_present") is False
-            and qa.get("religious_place_or_art") is False and qa.get("text_or_logos") is False
-            and qa.get("photorealistic") is True and qa.get("shows_style") is True
-            and isinstance(qa.get("quality"), int) and qa["quality"] >= 7)
+        f"(true if it clearly shows {ws['name']} style, e.g. {marks}), quality (0-10, be strict), features_seen "
+        f"(the numbers of these {ws['name']} features that are clearly and unmistakably visible in the photo, [] if "
+        f"none: {feats}). Reply with one JSON object only.", [ca.jpeg(im, 88, 1280)], STOCK_QA))
+    ok = (qa.get("home_room") is True and qa.get("people_present") is False
+          and qa.get("religious_place_or_art") is False and qa.get("text_or_logos") is False
+          and qa.get("photorealistic") is True and qa.get("shows_style") is True
+          and isinstance(qa.get("quality"), int) and qa["quality"] >= 7)
+    if not ok:
+        return None
+    return {n - 1 for n in qa.get("features_seen") or [] if isinstance(n, int) and 1 <= n <= len(sig)}
+
+
+def _style_ok(ca, studio, im: Image.Image, ws: dict) -> bool:
+    return _stock_seen(ca, studio, im, ws) is not None
 
 
 def make_world_style(ca, root: Path, studio, kit: str, log: dict, pexels=None, max_looks: int = 8,
@@ -309,6 +322,7 @@ def make_world_style(ca, root: Path, studio, kit: str, log: dict, pexels=None, m
     hist = history(log)
     used_photos = {pid for h in hist for pid in h.get("stock_ids", [])}
     pexels = pexels or stock.Pexels()
+    budget = STOCK_LOOKS
     for ws in _next(tb.WORLD_STYLES, "id", hist, "world_style"):
         base = next((e for room in ws["room"] for e in lib if e["label"] == room), None)
         if base is None:
@@ -317,18 +331,37 @@ def make_world_style(ca, root: Path, studio, kit: str, log: dict, pexels=None, m
             photos = stock.candidates(pexels.search(ws["query"]), used_photos)
         except stock.StockError as e:
             raise FormatUnavailable(str(e)) from None
-        chosen = []
+        sig = ws["signature"]
+        looked = []                                 # (photo, image, features seen in it)
         for p in photos[:max_looks]:
+            if budget <= 0:
+                break
             try:
                 im = stock.to_image(pexels.download(p))
             except stock.StockError:
                 continue
-            if _style_ok(ca, studio, im, ws):
-                chosen.append((p, im))
-            if len(chosen) == 3:
+            budget -= 1
+            seen = _stock_seen(ca, studio, im, ws)
+            if seen:
+                looked.append((p, im, seen))
+            if len(looked) >= 3 and set().union(*(f for _, _, f in looked)) == set(range(len(sig))):
                 break
-        if len(chosen) < 2:
+        # each feature gets a photo that shows it, a different photo where there is one; a feature no photo shows
+        # is left out of the reel
+        pick, uses = {}, {}
+        for f in range(len(sig)):
+            opts = [k for k, (_, _, fs) in enumerate(looked) if f in fs]
+            if opts:
+                pick[f] = min(opts, key=lambda k: (uses.get(k, 0), k))
+                uses[pick[f]] = uses.get(pick[f], 0) + 1
+        order = sorted(set(pick.values()), key=lambda k: min(f for f, v in pick.items() if v == k))
+        if len(pick) < 2 or len(order) < 2:
+            if budget <= 0:
+                break
             continue
+        chosen = [(looked[k][0], looked[k][1]) for k in order]
+        at = {k: i for i, k in enumerate(order)}
+        feats = sorted(pick)
         room = next(r for r, lb in ca.ROOMS if lb == base["label"])
         ref = Image.open(root / base["path"]).convert("RGB")
         prompt = (f"Edit of the reference photo: redesign this exact {room} of a Delhi NCR apartment in "
@@ -352,8 +385,8 @@ def make_world_style(ca, root: Path, studio, kit: str, log: dict, pexels=None, m
         concept.save(root / rel, "JPEG", quality=92, subsampling=0)
         images.append(_entry(root, rel))
         c = len(images) - 1
-        items = [{"image": i % len(chosen), "tag": f"Pehchaan {i + 1}", "title": t, "sub": s}
-                 for i, (t, s, _) in enumerate(ws["signature"])]
+        items = [{"image": at[pick[f]], "tag": f"Pehchaan {n + 1}", "title": sig[f][0], "sub": sig[f][1]}
+                 for n, f in enumerate(feats)]
         items.append({"image": c, "tag": "Indian ghar mein", "title": "Humara concept", "sub": ws["indian"],
                       "count": False})
         fr = {"kind": "world_style", "key": ws["id"], "images": images,
@@ -361,11 +394,12 @@ def make_world_style(ca, root: Path, studio, kit: str, log: dict, pexels=None, m
                        "sub": "Aur Indian ghar mein kaise laayein", "images": [0, 1 % len(chosen), c]},
               "items": items, "ask": {"title": "Aapke ghar mein kaunsa style?", "sub": "Comment mein batao", "image": c},
               "stock_ids": [p["id"] for p, _ in chosen]}
-        say = ([f"{ws['name']} style का राज़, और Indian घर में इसे कैसे लाएँ।"] + [s[2] for s in ws["signature"]]
+        say = ([f"{ws['name']} style का राज़, और Indian घर में इसे कैसे लाएँ।"]
+               + [f"{ORD_HI[n]}: {sig[f][2].split(':', 1)[1].strip()}" for n, f in enumerate(feats)]
                + [ws["indian_say"], "आपके घर में कौन सा style है? Comment में बताओ।"])
         names = sorted({stock.credit_name(p) or "Pexels photographers" for p, _ in chosen})
         caption = _caption(ca, f"{ws['name']} style ka raaz, aur Indian ghar mein kaise laayein ✨",
-                           [f"{i + 1}. {t}: {s}" for i, (t, s, _) in enumerate(ws["signature"])]
+                           [f"{n + 1}. {sig[f][0]}: {sig[f][1]}" for n, f in enumerate(feats)]
                            + [f"Indian ghar mein: {ws['indian']}"],
                            f"Photos: {', '.join(names)} on Pexels (pexels.com). Last picture: our design concept.\n\n"
                            "Aapke ghar mein kaunsa style? Comment mein batao 👇",

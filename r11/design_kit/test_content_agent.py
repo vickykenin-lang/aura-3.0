@@ -825,7 +825,7 @@ class ContentAgentTests(unittest.TestCase):
 LIB = [("Bedroom", "Modern luxury"), ("Bedroom", "Japandi"), ("Guest room", "Quiet luxury"), ("Bedroom", "Vibrant"),
        ("Living room", "Contemporary"), ("Dining", "Warm minimal"), ("Home office", "Industrial"), ("Kids room", "Playful")]
 GOOD_STOCK = {"home_room": True, "people_present": False, "religious_place_or_art": False, "text_or_logos": False,
-              "photorealistic": True, "shows_style": True, "quality": 8}
+              "photorealistic": True, "shows_style": True, "quality": 8, "features_seen": [1, 2, 3]}
 GOOD_BEFORE = {"same_room_and_camera": True, "plain_undesigned_room": True, "photorealistic": True,
                "people_present": False, "text_or_logos": False}
 
@@ -843,6 +843,9 @@ class FormatStudio(FakeStudio):
             return json.dumps(self.before_qa or GOOD_BEFORE)
         if "Judge this photo for an interior design studio's reel about" in prompt:
             self.calls.append("vision")
+            if isinstance(self.stock_qa, list):          # one answer a photo, the last one repeated
+                qa = self.stock_qa[min(self.calls.count("vision") - 1, len(self.stock_qa) - 1)]
+                return json.dumps(qa)
             return json.dumps(self.stock_qa or GOOD_STOCK)
         return super().vision(prompt, images, schema, max_tokens)
 
@@ -1084,9 +1087,25 @@ class FormatReelTests(unittest.TestCase):
             st2 = FormatStudio(stock_qa=dict(GOOD_STOCK, **bad))
             with self.assertRaisesRegex(fm.FormatUnavailable, "FORMAT_NO_WORLD_STYLE_TODAY"):
                 self.make("world_style", st2, FakePexels(), kit="auto-20270103")
+            self.assertLessEqual(st2.calls.count("vision"), fm.STOCK_LOOKS)     # not every photo of every style
         st3 = FormatStudio()
         self.make("world_style", st3, FakePexels(), kit="auto-20270104")
         self.assertIn("reflected in a mirror", next(p for p in st3.prompts if "reel about" in p))
+        # each frame says only what its photo shows: no photo with an arch, so no "Arch" in the reel
+        sig = tb.WORLD_STYLES[0]["signature"]
+        st4 = FormatStudio(stock_qa=[dict(GOOD_STOCK, features_seen=[1]), dict(GOOD_STOCK, features_seen=[3, 1]),
+                                     dict(GOOD_STOCK, features_seen=[])])
+        made4 = self.make("world_style", st4, FakePexels(), kit="auto-20270105")
+        self.check_made(made4)
+        fr4 = made4["format_reel"]
+        self.assertEqual([(it["tag"], it["title"], it["image"]) for it in fr4["items"]],
+                         [("Pehchaan 1", sig[0][0], 0), ("Pehchaan 2", sig[2][0], 1),
+                          ("Indian ghar mein", "Humara concept", 2)])
+        self.assertEqual(fr4["stock_ids"], [900, 902])             # 901 shows a woman: never looked at
+        self.assertEqual(made4["say"][1:3], ["पहली पहचान: " + sig[0][2].split(":", 1)[1].strip(),
+                                             "दूसरी: " + sig[2][2].split(":", 1)[1].strip()])
+        self.assertNotIn(sig[1][0], made4["caption"])
+        self.assertIn(f"2. {sig[2][0]}", made4["caption"])
 
     @mock.patch("reel_formats.FPS", 5)
     def test_f8_format_reel_with_voice_builds_and_reads_back(self):
