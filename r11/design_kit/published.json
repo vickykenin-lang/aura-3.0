@@ -602,6 +602,15 @@
       "published_at": "2026-12-28T13:48:28Z",
       "caption_sha256": "bd08b0a9ff517f3ce2a7caf9a15a132232b39bfc38f2a97c5a51971148804979",
       "permalink": "https://www.instagram.com/p/DhfpaBoFfSH/"
+    },
+    "20261229-am-reel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20261229",
+      "format": "reel",
+      "media_id": "17924476875499060",
+      "published_at": "2026-12-29T01:48:42Z",
+      "caption_sha256": "72f7b55c05e6e890552e24b69e26204ec880714cf40ad2fd60b4eba06be62b3b",
+      "permalink": "https://www.instagram.com/reel/Dhg70ucyyp5/"
     }
   }
 }
