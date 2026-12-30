@@ -1,0 +1,48 @@
+{
+  "kit_id": "r11-kit-auto-20270101",
+  "deterministic_issues": [],
+  "ocr": {
+    "slide1": {
+      "checked": 3,
+      "missing": []
+    },
+    "slide2": {
+      "checked": 5,
+      "missing": []
+    },
+    "slide3": {
+      "checked": 7,
+      "missing": []
+    },
+    "slide4": {
+      "checked": 16,
+      "missing": []
+    },
+    "slide5": {
+      "checked": 5,
+      "missing": []
+    },
+    "reel@1.4": {
+      "checked": 2,
+      "missing": []
+    },
+    "reel@5.1": {
+      "checked": 2,
+      "missing": []
+    },
+    "reel@11.18": {
+      "checked": 2,
+      "missing": []
+    }
+  },
+  "vision": {
+    "ok": false,
+    "unavailable": true,
+    "issues": [
+      "NOVA_UNAVAILABLE:UnrecognizedClientException"
+    ]
+  },
+  "verdict": "READY_CODE_CHECKED",
+  "reviewer_version": 5,
+  "publishing": false
+}

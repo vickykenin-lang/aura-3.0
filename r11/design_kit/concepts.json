@@ -1451,14 +1451,55 @@
         ],
         "status": "made"
       }
+    },
+    "auto-20270101": {
+      "created_at": "2026-12-30T01:58:11Z",
+      "kit": "auto-20270101",
+      "room": "master bedroom",
+      "style": "Minimalist",
+      "dna": {
+        "room": "master bedroom",
+        "label": "Bedroom",
+        "style": "Minimalist",
+        "palette": "warm white, travertine and natural linen",
+        "hero": "a ribbed glass partition",
+        "ceiling": "a wooden slat ceiling with hidden linear lights",
+        "light": "soft overcast daylight",
+        "camera": "two-point perspective from a corner showing two walls"
+      },
+      "title": "Allure",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": true,
+          "why": "",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        }
+      ],
+      "views": null,
+      "reel_format": {
+        "kind": "before_after",
+        "key": "Bedroom",
+        "images": [
+          "campaigns/r11/concepts/auto-20270101-before.jpg",
+          "campaigns/r11/concepts/auto-20270101.jpg"
+        ],
+        "status": "made"
+      }
     }
   },
   "events": [
-    {
-      "at": "2026-12-11T02:43:12Z",
-      "result": "views_added",
-      "kit": "auto-20261213"
-    },
     {
       "at": "2026-12-12T00:52:57Z",
       "result": "views_added",
@@ -1801,6 +1842,12 @@
       "at": "2026-12-29T03:07:34Z",
       "result": "format_added",
       "kit": "auto-20261231"
+    },
+    {
+      "at": "2026-12-30T01:58:11Z",
+      "day": "2027-01-01",
+      "result": "created",
+      "kit": "auto-20270101"
     }
   ],
   "views_tried": [
