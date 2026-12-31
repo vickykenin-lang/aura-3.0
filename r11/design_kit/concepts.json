@@ -1501,12 +1501,6 @@
   },
   "events": [
     {
-      "at": "2026-12-13T01:53:42Z",
-      "day": "2026-12-15",
-      "result": "failed",
-      "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Shows a large statement mirror | Clearly looks Modern luxury in style (polished marble with brushed brass inlays),DESIGN_RULES_FAILED:Shows a large statement mirror | Clearly looks Modern luxury in style (polished marble with brushed brass inlays),DESIG"
-    },
-    {
       "at": "2026-12-13T02:53:53Z",
       "day": "2026-12-15",
       "result": "created",
@@ -1846,6 +1840,12 @@
     },
     {
       "at": "2026-12-31T02:58:04Z",
+      "day": "2027-01-02",
+      "result": "failed",
+      "error": "AgentError: STUDIO_429:daily_cap_reached:"
+    },
+    {
+      "at": "2026-12-31T03:58:18Z",
       "day": "2027-01-02",
       "result": "failed",
       "error": "AgentError: STUDIO_429:daily_cap_reached:"
