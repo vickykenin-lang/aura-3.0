@@ -1501,12 +1501,6 @@
   },
   "events": [
     {
-      "at": "2026-12-25T04:54:21Z",
-      "day": "2026-12-27",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
       "at": "2026-12-25T05:53:47Z",
       "day": "2026-12-27",
       "result": "failed",
@@ -1846,6 +1840,12 @@
     },
     {
       "at": "2026-12-31T19:59:41Z",
+      "day": "2027-01-02",
+      "result": "failed",
+      "error": "AgentError: STUDIO_429:daily_cap_reached:"
+    },
+    {
+      "at": "2026-12-31T20:59:05Z",
       "day": "2027-01-02",
       "result": "failed",
       "error": "AgentError: STUDIO_429:daily_cap_reached:"
