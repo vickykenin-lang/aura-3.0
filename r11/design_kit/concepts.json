@@ -1501,11 +1501,6 @@
   },
   "events": [
     {
-      "at": "2026-12-12T00:52:57Z",
-      "result": "views_added",
-      "kit": "auto-20261213"
-    },
-    {
       "at": "2026-12-12T01:53:50Z",
       "day": "2026-12-14",
       "result": "created",
@@ -1848,6 +1843,12 @@
       "day": "2027-01-01",
       "result": "created",
       "kit": "auto-20270101"
+    },
+    {
+      "at": "2026-12-31T01:56:08Z",
+      "day": "2027-01-02",
+      "result": "failed",
+      "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Clearly looks High-end in style (bespoke joinery with backlit onyx or book-matched stone),DESIGN_RULES_FAILED:Clearly looks High-end in style (bespoke joinery with backlit onyx or book-matched stone),DESIGN_RULES_FAILED:Clearly looks High-end in style ("
     }
   ],
   "views_tried": [
