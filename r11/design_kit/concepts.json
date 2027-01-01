@@ -1501,11 +1501,6 @@
   },
   "events": [
     {
-      "at": "2026-12-26T19:02:30Z",
-      "result": "hook_tips_failed",
-      "error": "AgentError: HOOK_TIPS_INVALID:hook 'Folding bed kahan rakho guest room mein?' is 40 chars, must be 10-30 | {\"hook\":\"Folding bed kahan rakho guest room mein?\",\"tips\":[{\"text\":\"Bed ke peeche panel lagao\",\"say\":\"Bed ke peeche fluted panel lagao, storage ke liy"
-    },
-    {
       "at": "2026-12-27T00:08:44Z",
       "result": "hook_tips_failed",
       "error": "AgentError: HOOK_TIPS_INVALID:say 'Wall par fluted panel lagao, depth aa ja' is 91 chars, must be 15-90; say 'Table par gold lamp rakho, warm glow mil | {\"hook\":\"Mehmano ke liye kam storage?\",\"tips\":[{\"text\":\"Wall par fluted panel lagao\",\"say\":\"Wall par fluted panel lagao, depth aa jaati hai aur kam"
@@ -1849,6 +1844,12 @@
     },
     {
       "at": "2027-01-01T20:00:12Z",
+      "day": "2027-01-02",
+      "result": "failed",
+      "error": "AgentError: STUDIO_429:daily_cap_reached:"
+    },
+    {
+      "at": "2027-01-01T20:55:40Z",
       "day": "2027-01-02",
       "result": "failed",
       "error": "AgentError: STUDIO_429:daily_cap_reached:"
