@@ -1501,12 +1501,6 @@
   },
   "events": [
     {
-      "at": "2026-12-25T08:53:16Z",
-      "day": "2026-12-27",
-      "result": "failed",
-      "error": "AgentError: STUDIO_429:daily_cap_reached:"
-    },
-    {
       "at": "2026-12-25T09:37:07Z",
       "day": "2026-12-27",
       "result": "failed",
@@ -1849,6 +1843,12 @@
       "day": "2027-01-02",
       "result": "failed",
       "error": "AgentError: STUDIO_429:daily_cap_reached:"
+    },
+    {
+      "at": "2027-01-01T00:58:58Z",
+      "day": "2027-01-02",
+      "result": "failed",
+      "error": "AgentError: IMAGE_REJECTED:DESIGN_RULES_FAILED:Clearly looks Art Deco in style (glamorous Art Deco revival with geometric patterns),DESIGN_RULES_FAILED:Clearly looks Art Deco in style (glamorous Art Deco revival with geometric patterns),DESIGN_RULES_FAILED:Clearly looks Art Deco in style (glamorous "
     }
   ],
   "views_tried": [
