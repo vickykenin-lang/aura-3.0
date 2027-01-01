@@ -1501,11 +1501,6 @@
   },
   "events": [
     {
-      "at": "2026-12-27T01:17:42Z",
-      "result": "hook_tips_failed",
-      "error": "AgentError: HOOK_TIPS_REJECTED_BY_REVIEW:Tip 1's reason (say) mentions 'almirah bana sakte hain' which is correct but 'bed ke peeche panel lagao' should be 'bed ke peeche fluted panel lagao' for consistency with the detail shown; Tip 2's rea"
-    },
-    {
       "at": "2026-12-27T01:55:56Z",
       "day": "2026-12-29",
       "result": "created",
@@ -1851,6 +1846,12 @@
     },
     {
       "at": "2027-01-01T21:58:13Z",
+      "day": "2027-01-02",
+      "result": "failed",
+      "error": "AgentError: STUDIO_429:daily_cap_reached:"
+    },
+    {
+      "at": "2027-01-01T22:55:45Z",
       "day": "2027-01-02",
       "result": "failed",
       "error": "AgentError: STUDIO_429:daily_cap_reached:"
