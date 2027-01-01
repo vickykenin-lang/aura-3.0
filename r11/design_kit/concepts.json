@@ -1501,11 +1501,6 @@
   },
   "events": [
     {
-      "at": "2026-12-26T18:38:35Z",
-      "result": "hook_tips_failed",
-      "error": "AgentError: HOOK_TIPS_INVALID:tips must have exactly 3 items"
-    },
-    {
       "at": "2026-12-26T19:02:30Z",
       "result": "hook_tips_failed",
       "error": "AgentError: HOOK_TIPS_INVALID:hook 'Folding bed kahan rakho guest room mein?' is 40 chars, must be 10-30 | {\"hook\":\"Folding bed kahan rakho guest room mein?\",\"tips\":[{\"text\":\"Bed ke peeche panel lagao\",\"say\":\"Bed ke peeche fluted panel lagao, storage ke liy"
@@ -1848,6 +1843,12 @@
     },
     {
       "at": "2027-01-01T18:57:02Z",
+      "day": "2027-01-02",
+      "result": "failed",
+      "error": "AgentError: STUDIO_429:daily_cap_reached:"
+    },
+    {
+      "at": "2027-01-01T20:00:12Z",
       "day": "2027-01-02",
       "result": "failed",
       "error": "AgentError: STUDIO_429:daily_cap_reached:"
