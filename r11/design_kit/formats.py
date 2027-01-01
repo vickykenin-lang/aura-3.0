@@ -254,17 +254,17 @@ def make_before_after(ca, root: Path, studio, kit: str, img: Image.Image, room: 
     rel = f"{save_dir or ca.CONCEPTS}/{kit}-before.jpg"
     before.save(root / rel, "JPEG", quality=92, subsampling=0)
     title = brief.get("title", "") if PLAIN.fullmatch(brief.get("title", "") or "") else f"{style} {label}"
-    mats = " + ".join(t["name"] for t in tiles[:3] if PLAIN.fullmatch(t.get("name", ""))) or "Design concept"
+    mats = " + ".join(t["name"] for t in tiles[:3] if PLAIN.fullmatch(t.get("name", ""))) or "Naya look"
     fr = {"kind": "before_after", "key": label, "images": [_entry(root, rel), _entry(root, after_rel or f"{ca.CONCEPTS}/{kit}.jpg")],
-          "before_image": 0, "after_image": 1, "before_tag": "SAADHA KAMRA", "after_tag": "DESIGN CONCEPT",
-          "hook": {"eyebrow": "Before / after", "title": "Is saadhe kamre ko kya bana sakte hain?",
+          "before_image": 0, "after_image": 1, "before_tag": "PLAIN ROOM", "after_tag": "AISA BAN SAKTA HAI",
+          "hook": {"eyebrow": "Before / after", "title": "Is plain room ko kya bana sakte hain?",
                    "sub": "Dekho design ke baad"},
           "after": {"title": title, "sub": mats},
           "ask": {"title": "Aapka kaunsa kamra badalna hai?", "sub": "Comment mein batao"}}
-    say = ["इस सादे कमरे को क्या बना सकते हैं? देखो।", f"ये है हमारा design concept: {title}।",
+    say = ["इस plain room को क्या बना सकते हैं? देखो।", f"ये बन सकता है: {title}।",
            "आपका कौन सा कमरा बदलना है? Comment में बताओ।"]
-    caption = _caption(ca, f"Saadhe kamre se {title} tak ✨",
-                       [f"Pehle: ek saadha {ROOM_WORD.get(label, 'kamra')}.", f"Baad mein: design concept, {mats}."],
+    caption = _caption(ca, f"Plain room se {title} tak ✨",
+                       [f"Pehle: ek plain {ROOM_WORD.get(label, 'room')}.", f"Baad mein: {mats} ke saath naya look."],
                        "Aapka kaunsa kamra badalna hai? Comment mein batao 👇",
                        tags=("DesignInfra", "DelhiNCRInteriors", "BeforeAndAfter", "InteriorDesign"))
     return {"format_reel": fr, "say": say, "caption": caption}
@@ -278,7 +278,7 @@ STOCK_QA = {"type": "object", "properties": {
     "required": ["home_room", "people_present", "religious_place_or_art", "text_or_logos", "photorealistic",
                  "shows_style", "quality", "features_seen"]}
 STOCK_LOOKS = 12                                   # stock photos judged (vision calls) per world style reel, at most
-ORD_HI = ("पहली पहचान", "दूसरी", "तीसरी")
+ORD_HI = ("पहला feature", "दूसरा", "तीसरा")
 
 
 def _stock_seen(ca, studio, im: Image.Image, ws: dict) -> set[int] | None:
@@ -385,7 +385,7 @@ def make_world_style(ca, root: Path, studio, kit: str, log: dict, pexels=None, m
         concept.save(root / rel, "JPEG", quality=92, subsampling=0)
         images.append(_entry(root, rel))
         c = len(images) - 1
-        items = [{"image": at[pick[f]], "tag": f"Pehchaan {n + 1}", "title": sig[f][0], "sub": sig[f][1]}
+        items = [{"image": at[pick[f]], "tag": f"Feature {n + 1}", "title": sig[f][0], "sub": sig[f][1]}
                  for n, f in enumerate(feats)]
         items.append({"image": c, "tag": "Indian ghar mein", "title": "Humara concept", "sub": ws["indian"],
                       "count": False})
@@ -397,12 +397,10 @@ def make_world_style(ca, root: Path, studio, kit: str, log: dict, pexels=None, m
         say = ([f"{ws['name']} style का राज़, और Indian घर में इसे कैसे लाएँ।"]
                + [f"{ORD_HI[n]}: {sig[f][2].split(':', 1)[1].strip()}" for n, f in enumerate(feats)]
                + [ws["indian_say"], "आपके घर में कौन सा style है? Comment में बताओ।"])
-        names = sorted({stock.credit_name(p) or "Pexels photographers" for p, _ in chosen})
         caption = _caption(ca, f"{ws['name']} style ka raaz, aur Indian ghar mein kaise laayein ✨",
                            [f"{n + 1}. {sig[f][0]}: {sig[f][1]}" for n, f in enumerate(feats)]
                            + [f"Indian ghar mein: {ws['indian']}"],
-                           f"Photos: {', '.join(names)} on Pexels (pexels.com). Last picture: our design concept.\n\n"
-                           "Aapke ghar mein kaunsa style? Comment mein batao 👇",
+                           "Aapke ghar mein kaunsa style? Comment mein batao 👇",    # no photo source (founder, 1 Jan 2027)
                            tags=("DesignInfra", "DelhiNCRInteriors", f"{ws['name'].replace(' ', '')}Style", "InteriorDesign"))
         return {"format_reel": fr, "say": say, "caption": caption}
     raise FormatUnavailable("FORMAT_NO_WORLD_STYLE_TODAY")

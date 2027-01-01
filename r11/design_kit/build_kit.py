@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import itertools
 import math
 import subprocess
 import sys
@@ -32,9 +33,10 @@ DESIGN_SECS = {"pan": 12.1, "detail_tour": 14.1, "room_360": 16.9, "sketch_revea
 SECS = None
 SS = 2                     # supersampling for vector drawing
 SLIDES = 5
-BUILDER_VERSION = 6   # bump when output changes, so committed kits are rebuilt (2: music, 3: open reel text, 4: six music genres,
+BUILDER_VERSION = 7   # bump when output changes, so committed kits are rebuilt (2: music, 3: open reel text, 4: six music genres,
 #                       5: longer reels, 360 reel, Indian raga music; the hook_tips reel was added without a bump:
-#                       the other styles' output did not change; 6: 1.5 s end card)
+#                       the other styles' output did not change; 6: 1.5 s end card; 7: no "Design concept" or
+#                       photo credit drawn on slides and reels, founder 1 Jan 2027, and lines balanced when text wraps)
 
 IVORY = (250, 247, 242)
 CHAR = (31, 41, 55)
@@ -80,7 +82,23 @@ def wrap(draw, text, fnt, width):
             cur = word
     if cur:
         lines.append(cur)
-    return lines
+    return balance(draw, lines, fnt, width)
+
+
+def balance(draw, lines, fnt, width):
+    """The same number of lines with the words shared out so the longest line is as short as it can be, so no
+    word is left alone on the last line ("Sample flat itna bada kyun lagta / hai?", 30 Dec 2026)."""
+    words = " ".join(lines).split()
+    n = len(lines)
+    if n < 2 or math.comb(len(words) - 1, n - 1) > 3000:
+        return lines
+    best, best_w = lines, max(draw.textlength(ln, font=fnt) for ln in lines)
+    for cuts in itertools.combinations(range(1, len(words)), n - 1):
+        parts = [" ".join(words[a:b]) for a, b in zip((0,) + cuts, cuts + (len(words),))]
+        w = max(draw.textlength(p, font=fnt) for p in parts)
+        if w < best_w - 0.5:
+            best, best_w = parts, w
+    return best
 
 
 def block(draw, xy, text, fnt, fill, width, leading=1.28, max_lines=None):
@@ -161,8 +179,6 @@ def slide_hero(src, spec):
     tracked(d, (W - 64 - tracked_width(d, brand, fb, 5), 1112), brand, fb, CHAR, 5)
     d.text((64, 1142), hero["title"], font=font("InterDisplay-Light", 66), fill=CHAR)
     block(d, (64, 1228), hero["subtitle"], font("Inter-Regular", 25), MUTED, W - 128, 1.25, 1)
-    fd = font("Inter-Regular", 19)
-    d.text((64, H - 52), spec["brand"]["disclosure"], font=fd, fill=MUTED)
     fs = font("Inter-SemiBold", 22)
     label = "Swipe  →"
     d.text((W - 64 - d.textlength(label, font=fs), H - 56), label, font=fs, fill=AMBER)
@@ -240,7 +256,6 @@ def slide_cover_split(src, spec, drawing):
     fs = font("Inter-SemiBold", 22)
     label = "Swipe  →"
     d.text((W - 64 - d.textlength(label, font=fs), y + 44), label, font=fs, fill=AMBER)
-    d.text((64, H - 40), spec["brand"]["disclosure"], font=font("Inter-Regular", 18), fill=MUTED)
     return s
 
 
@@ -772,6 +787,7 @@ def _shadowed(lines):
     layer = Image.new("RGBA", (RW, RH), (0, 0, 0, 0))
     shadow = Image.new("RGBA", (RW, RH), (0, 0, 0, 0))
     ds = ImageDraw.Draw(shadow)
+    lines = [ln for ln in lines if ln[2]]          # an empty note (no disclosure on screen) draws nothing
     for x, y, text, f, _, anchor in lines:
         ds.text((x, y + 4), text, font=f, fill=(0, 0, 0, 170), anchor=anchor)
     layer = Image.alpha_composite(layer, shadow.filter(ImageFilter.GaussianBlur(7)))
@@ -871,7 +887,7 @@ def build_reel(src, spec, out, drawing=None, views=None, voice=None):
     design = hook_timeline(spec)[1] if style == "hook_tips" else DESIGN_SECS[style]
     scale = design / secs                             # design time per real second
     big = src.resize((src.width * 2, src.height * 2), Image.LANCZOS)
-    disc = spec["brand"]["disclosure"]
+    disc = ""    # founder, 1 Jan 2027: no "Design concept" on screen; the caption says it
     end = end_layer(spec)
     scrim = reel_scrim()
     fade = 0.6

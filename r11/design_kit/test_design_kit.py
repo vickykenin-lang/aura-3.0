@@ -122,7 +122,7 @@ class BuildTests(unittest.TestCase):
 
     def test_b7_ocr_reads_back_every_line(self):
         r = review_kit.review(self.out, SPEC)
-        self.assertEqual(sum(v["checked"] for v in r["ocr"].values()), 40)
+        self.assertEqual(sum(v["checked"] for v in r["ocr"].values()), 39)   # no "Design concept" on slide 1 (1 Jan 2027)
         self.assertTrue(all(v["missing"] == [] for v in r["ocr"].values()))
         real = {i: review_kit.ocr_text(self.out / f"slide{i}.jpg") for i in range(1, 6)}
 

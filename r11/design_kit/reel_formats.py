@@ -97,7 +97,8 @@ def counter_layer(n: int, total: int) -> Image.Image:
     return layer
 
 
-def hook_layer(eyebrow: str, title: str, sub: str, note: str) -> Image.Image:
+def hook_layer(eyebrow: str, title: str, sub: str, note: str = "") -> Image.Image:
+    """note is no longer drawn: founder, 1 Jan 2027, no photo credit or "Design concept" on screen."""
     f, lines = bk._fit_lines(title, lambda n: bk.font("InterDisplay-Black", n), 108, 64, RW - 2 * X, 3)
     y = 380 + f.size
     out = []
@@ -109,7 +110,6 @@ def hook_layer(eyebrow: str, title: str, sub: str, note: str) -> Image.Image:
     for line in subl:
         out.append((X, y, line, fs, BRASS, "ls"))
         y += round(fs.size * 1.15)
-    out.append((X, 1508, note, bk.font("Inter-Regular", 26), FAINT, "ls"))
     layer = Image.alpha_composite(bk.top_scrim(), bk._shadowed(out))
     if eyebrow:
         _pill(ImageDraw.Draw(layer), (X, 250), eyebrow.upper(), bk.font("Inter-ExtraBold", 28), (243, 208, 152, 235), INK)
@@ -127,7 +127,7 @@ def item_scrim() -> Image.Image:
     return scrim
 
 
-def item_layer(title: str, sub: str, note: str, tag: str = "") -> Image.Image:
+def item_layer(title: str, sub: str, note: str = "", tag: str = "") -> Image.Image:
     f, lines = bk._fit_lines(title, lambda s: bk.font("InterDisplay-ExtraBold", s), 92, 60, RW - 2 * X, 2)
     fs, subl = bk._fit_lines(sub, lambda s: bk.font("Inter-SemiBold", s), 46, 34, RW - 2 * X - 20, 3)
     sub_gap = round(fs.size * 1.25)
@@ -144,7 +144,6 @@ def item_layer(title: str, sub: str, note: str, tag: str = "") -> Image.Image:
     for line in subl:
         out.append((X, y, line, fs, SOFT, "ls"))
         y += sub_gap
-    out.append((X, 1516, note, bk.font("Inter-Regular", 26), FAINT, "ls"))
     return Image.alpha_composite(item_scrim(), bk._shadowed(out))
 
 
@@ -322,13 +321,9 @@ def _fade_in(layer, t, start, k=0.22):
     return None if a <= 0 else (layer if a >= 1 else bk._fade(layer, a))
 
 
-def _note(fr: dict, idx: int, disc: str) -> str:
-    return fr["images"][idx].get("credit") or disc
-
-
 # ---------- the two layouts ----------
 def render_list(root: Path, spec: dict, out: Path, voice_lines=()) -> float:
-    fr, disc = spec["format_reel"], spec["brand"]["disclosure"]
+    fr = spec["format_reel"]
     pics = load_images(root, fr)
     bigs = {}
 
@@ -339,12 +334,12 @@ def render_list(root: Path, spec: dict, out: Path, voice_lines=()) -> float:
 
     hook, items, ask = fr["hook"], fr["items"], fr["ask"]
     hook_idx = hook["images"][:3]
-    hook_lays = [hook_layer(hook.get("eyebrow", ""), hook["title"], hook["sub"], _note(fr, i, disc)) for i in hook_idx]
+    hook_lays = [hook_layer(hook.get("eyebrow", ""), hook["title"], hook["sub"], "") for i in hook_idx]
     phone = bk.phone_layer(spec)
     counted = [i for i, it in enumerate(items) if it.get("count", True)]
     lays = []
     for i, it in enumerate(items):
-        lay = Image.alpha_composite(item_layer(it["title"], it["sub"], _note(fr, it["image"], disc), it.get("tag", "")),
+        lay = Image.alpha_composite(item_layer(it["title"], it["sub"], "", it.get("tag", "")),
                                     phone)
         if i in counted:
             lay = Image.alpha_composite(lay, counter_layer(counted.index(i) + 1, len(counted)))
@@ -388,12 +383,12 @@ def render_list(root: Path, spec: dict, out: Path, voice_lines=()) -> float:
 
 
 def render_before_after(root: Path, spec: dict, out: Path, voice_lines=()) -> float:
-    fr, disc = spec["format_reel"], spec["brand"]["disclosure"]
+    fr = spec["format_reel"]
     pics = load_images(root, fr)
     before_img, after_img = pics[fr["before_image"]], pics[fr["after_image"]]
     before, after = _big(before_img), _big(after_img)
-    hook = hook_layer(fr["hook"].get("eyebrow", ""), fr["hook"]["title"], fr["hook"]["sub"], disc)
-    label_a = Image.alpha_composite(item_layer(fr["after"]["title"], fr["after"]["sub"], disc), bk.phone_layer(spec))
+    hook = hook_layer(fr["hook"].get("eyebrow", ""), fr["hook"]["title"], fr["hook"]["sub"], "")
+    label_a = Image.alpha_composite(item_layer(fr["after"]["title"], fr["after"]["sub"], ""), bk.phone_layer(spec))
     half = RH // 2
     stack = Image.new("RGBA", (RW, RH), INK + (255,))
     for k, (src, name) in enumerate(((before_img, fr["before_tag"]), (after_img, fr["after_tag"]))):
@@ -401,7 +396,6 @@ def render_before_after(root: Path, spec: dict, out: Path, voice_lines=()) -> fl
         _pill(ImageDraw.Draw(stack), (X, k * (half + 3) + 40), name, bk.font("Inter-ExtraBold", 34),
               (20, 16, 12, 210) if k == 0 else (243, 208, 152, 240), WHITE if k == 0 else INK)
     ImageDraw.Draw(stack).rectangle([0, half - 3, RW, half + 3], fill=(243, 208, 152, 255))
-    ImageDraw.Draw(stack).text((X, RH - 60), disc, font=bk.font("Inter-Regular", 26), fill=FAINT, anchor="ls")
     stack = stack.convert("RGB")
     ask = ask_card(after_img, fr["ask"]["title"], fr["ask"]["sub"])
     end = bk.end_layer(spec)

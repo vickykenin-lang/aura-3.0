@@ -750,7 +750,7 @@ def qa_image(studio, img: Image.Image, room: str, label: str | None = None, styl
     if label:
         failed = design_check(studio, img, room, label, style)
         if failed:
-            return {"ok": False, "why": "DESIGN_RULES_FAILED:" + " | ".join(failed)[:200], "qa": qa}
+            return {"ok": False, "why": "DESIGN_RULES_FAILED:" + " | ".join(failed)[:200], "qa": qa, "failed": failed}
     return {"ok": True, "why": "", "qa": qa}
 
 
@@ -795,13 +795,20 @@ def make_image(studio, room, style, scene, label=None, dna=None) -> tuple[Image.
     if len(scene) > room_for_scene:   # the Worker cuts prompts at PROMPT_MAX: shorten the scene, never the rules
         scene = scene[:room_for_scene].rsplit(" ", 1)[0].rstrip(",;") + "."
     prompt = head + scene + tail
-    attempts = []
+    attempts, near = [], None
     for _ in range(MAX_IMAGE_ATTEMPTS):
         img = Image.open(io.BytesIO(studio.image(prompt))).convert("RGB")
         res = qa_image(studio, img, room, label, style)
         attempts.append({"ok": res["ok"], "why": res["why"], "qa": res.get("qa")})
         if res["ok"]:
             return img, attempts
+        if near is None and res.get("failed") and all(f.startswith("Clearly looks ") for f in res["failed"]):
+            near = img
+    if near is not None:
+        # every other check passed and only "clearly looks <style>" did not: better than no post that day. 31 Dec
+        # 2026 - 1 Jan 2027: three images a day failed only that line and the 2 Jan concept was never made.
+        attempts.append({"ok": True, "why": "STYLE_NOT_CLEAR_ACCEPTED", "qa": None})
+        return near, attempts
     raise AgentError("IMAGE_REJECTED:" + ",".join(a["why"] for a in attempts))
 
 

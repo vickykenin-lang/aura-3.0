@@ -141,6 +141,9 @@ class FakeStudio:
             if self.design_fail > 0:
                 self.design_fail -= 1
                 checks[0] = False
+            if getattr(self, "style_fail", 0) > 0 and "Clearly looks" in prompt:
+                self.style_fail -= 1
+                checks[-1] = False
             return json.dumps({"checks": checks})
         if "quality checker" in prompt:
             if self.image_fail > 0:
@@ -291,6 +294,18 @@ class ContentAgentTests(unittest.TestCase):
         attempts = json.loads((self.root / ca.LOG).read_text())["concepts"]["auto-20261123"]["image_attempts"]
         self.assertTrue(attempts[0]["why"].startswith("DESIGN_RULES_FAILED:Shows "))
         self.assertTrue(attempts[1]["ok"])
+
+    def test_c6g_only_style_missed_is_accepted_not_a_lost_day(self):
+        # 31 Dec 2026 - 1 Jan 2027: every image passed the checklist except "Clearly looks <style>", and the 2 Jan
+        # concept was never made
+        st = FakeStudio()
+        st.style_fail = 3
+        out = ca.run(self.root, st, datetime(2026, 11, 23, 10, 30, tzinfo=IST), ca.render_check)
+        self.assertEqual(out["created"], ["auto-20261123"])
+        attempts = json.loads((self.root / ca.LOG).read_text())["concepts"]["auto-20261123"]["image_attempts"]
+        self.assertTrue(all(a["why"].startswith("DESIGN_RULES_FAILED:Clearly looks ") for a in attempts[:3]), attempts)
+        self.assertEqual(attempts[-1]["why"], "STYLE_NOT_CLEAR_ACCEPTED")
+        self.assertEqual(st.calls.count("image"), 3)
 
     def test_c6f_every_room_has_rules(self):
         self.assertEqual(set(ca.DESIGN_RULES), {label for _, label in ca.ROOMS})
@@ -989,11 +1004,22 @@ class FormatReelTests(unittest.TestCase):
             for title, sub, say in ws["signature"]:
                 fm.check_text({"kind": "world_style", "hook": {"title": f"{ws['name']} style ka raaz", "sub": "x"},
                                "ask": {"title": "x", "sub": "x"}, "items": [{"title": title, "sub": sub, "tag": "x"}]})
-                rf.item_layer(title, sub, "Photo: Asha Rao / Pexels", "Pehchaan 1")
+                rf.item_layer(title, sub, "", "Feature 1")
                 self.assertTrue(re.search(r"[\u0900-\u097F]", say), say)
-            rf.item_layer("Humara concept", ws["indian"], "Design concept", "Indian ghar mein")
+            rf.item_layer("Humara concept", ws["indian"], "", "Indian ghar mein")
             self.assertTrue(fm.PLAIN.fullmatch(ws["indian"]), ws["indian"])
             self.assertIsNone(ca.BANNED.search(ws["restyle"] + ws["query"]), ws["id"])
+        # founder, 1 Jan 2027: everyday Hinglish on screen, no formal Hindi ("saadha kamra")
+        shudh = re.compile(r"\b(saadh\w*|mehraab|naqqashi|baithak|likhit|kisht\w*|shabd|pehchaan|deewar|sunehr\w*|"
+                           r"roshni|chuna|mitti|dhaancha|zimmedari|badlav|ehsaas|gehr\w*|darwaz\w*|khidki|lakdi)\b", re.I)
+        screen = [tb.SERIES_EYEBROW[k] for k in tb.SERIES]
+        for bank in tb.SERIES.values():
+            for t in bank:
+                screen += [t["title"], t["sub"], *t["ask"], t.get("note", "")]
+                screen += [x for it in t["items"] for x in (it["tag"], it["title"], it["sub"])]
+        for ws in tb.WORLD_STYLES:
+            screen += [ws["indian"]] + [x for s in ws["signature"] for x in s[:2]]
+        self.assertEqual([x for x in screen if shudh.search(x)], [])
 
     def test_f3_stock_photos_filtered_and_credited(self):
         import stock
@@ -1075,10 +1101,12 @@ class FormatReelTests(unittest.TestCase):
         self.assertTrue(all(im["credit"].endswith("/ Pexels") or im["credit"] == "Photo: Pexels" for im in stock_imgs))
         ours = fr["images"][-1]
         self.assertTrue(ours["path"].endswith("-world.jpg"))
-        self.assertNotIn("credit", ours)                               # our concept says "Design concept"
+        self.assertNotIn("credit", ours)
         self.assertEqual(fr["items"][-1]["image"], len(fr["images"]) - 1)
-        self.assertIn("Pexels", made["caption"])
-        self.assertIn("Asha Rao", made["caption"])
+        # founder, 1 Jan 2027: where a photo comes from is not written, on screen or in the caption
+        self.assertNotIn("Pexels", made["caption"])
+        self.assertNotIn("Asha Rao", made["caption"])
+        self.assertIn("Design concept for inspiration.", made["caption"])     # the disclosure stays in the caption
         self.assertIn(tb.WORLD_STYLES[0]["restyle"], st.view_prompts[-1])
         self.assertEqual(fm.record(made)["stock_ids"], fr["stock_ids"])
         # no photo passes the check: that style is skipped, not shown with bad photos
@@ -1099,11 +1127,11 @@ class FormatReelTests(unittest.TestCase):
         self.check_made(made4)
         fr4 = made4["format_reel"]
         self.assertEqual([(it["tag"], it["title"], it["image"]) for it in fr4["items"]],
-                         [("Pehchaan 1", sig[0][0], 0), ("Pehchaan 2", sig[2][0], 1),
+                         [("Feature 1", sig[0][0], 0), ("Feature 2", sig[2][0], 1),
                           ("Indian ghar mein", "Humara concept", 2)])
         self.assertEqual(fr4["stock_ids"], [900, 902])             # 901 shows a woman: never looked at
-        self.assertEqual(made4["say"][1:3], ["पहली पहचान: " + sig[0][2].split(":", 1)[1].strip(),
-                                             "दूसरी: " + sig[2][2].split(":", 1)[1].strip()])
+        self.assertEqual(made4["say"][1:3], ["पहला feature: " + sig[0][2].split(":", 1)[1].strip(),
+                                             "दूसरा: " + sig[2][2].split(":", 1)[1].strip()])
         self.assertNotIn(sig[1][0], made4["caption"])
         self.assertIn(f"2. {sig[2][0]}", made4["caption"])
 
