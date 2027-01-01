@@ -2,8 +2,8 @@
   "kit_id": "r11-kit-auto-20270101",
   "status": "AUTO_GENERATED",
   "publishing": false,
-  "builder_version": 6,
-  "built_at": "2026-12-30T02:00:03Z",
+  "builder_version": 7,
+  "built_at": "2027-01-01T13:36:18Z",
   "spec": "auto-20270101.json",
   "spec_sha256": "8767ec73f3edd539af897bf7040d4365bf0e29643f84d7763830bbcf9af27ee0",
   "source": {
@@ -46,8 +46,8 @@
       "kind": "carousel_slide",
       "width": 1080,
       "height": 1350,
-      "sha256": "f72e8820da3a04c651efc44bc6977fe3499ae70ce3ab3d75bcff8c3fa474f903",
-      "bytes": 340273
+      "sha256": "3d1ce4cce45db6dc84e469da90e5ff4fe384ac129de2c88538ee0319e16216b7",
+      "bytes": 338300
     },
     {
       "file": "slide2.jpg",
@@ -62,8 +62,8 @@
       "kind": "carousel_slide",
       "width": 1080,
       "height": 1350,
-      "sha256": "56191b51d5c8e111aa20641b055fb2a23c7bb5d77a9f59bcf344cca62e7456b4",
-      "bytes": 214429
+      "sha256": "ef397c7581c63b426ac9f4ecb2845f388a77c5cc1497d530e6fef0190931f1e3",
+      "bytes": 214516
     },
     {
       "file": "slide4.jpg",
@@ -78,8 +78,8 @@
       "kind": "carousel_slide",
       "width": 1080,
       "height": 1350,
-      "sha256": "b2b86890e7042ea0d70a50b40f48d3d440e92d9f272076a3860ec74444fc2956",
-      "bytes": 202874
+      "sha256": "fdcd68a18c7c34040a6d8e50a156f324173ee99874661822735356d194a0183d",
+      "bytes": 203040
     },
     {
       "file": "reel.mp4",
@@ -132,8 +132,8 @@
         }
       ],
       "voice": false,
-      "sha256": "897caa9e964af26f993e8c857a47fde720a430da18bf9f247e5e4cb4c514a6db",
-      "bytes": 4238638
+      "sha256": "2d17b9e5c04f0d683d9e8b2771414edcb6dfe78ef6bb28f6e66cc754c793bcd2",
+      "bytes": 4226608
     },
     {
       "file": "reel_caption.txt",
