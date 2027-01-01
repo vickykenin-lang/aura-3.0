@@ -1501,11 +1501,6 @@
   },
   "events": [
     {
-      "at": "2026-12-27T00:08:44Z",
-      "result": "hook_tips_failed",
-      "error": "AgentError: HOOK_TIPS_INVALID:say 'Wall par fluted panel lagao, depth aa ja' is 91 chars, must be 15-90; say 'Table par gold lamp rakho, warm glow mil | {\"hook\":\"Mehmano ke liye kam storage?\",\"tips\":[{\"text\":\"Wall par fluted panel lagao\",\"say\":\"Wall par fluted panel lagao, depth aa jaati hai aur kam"
-    },
-    {
       "at": "2026-12-27T01:17:42Z",
       "result": "hook_tips_failed",
       "error": "AgentError: HOOK_TIPS_REJECTED_BY_REVIEW:Tip 1's reason (say) mentions 'almirah bana sakte hain' which is correct but 'bed ke peeche panel lagao' should be 'bed ke peeche fluted panel lagao' for consistency with the detail shown; Tip 2's rea"
@@ -1850,6 +1845,12 @@
     },
     {
       "at": "2027-01-01T20:55:40Z",
+      "day": "2027-01-02",
+      "result": "failed",
+      "error": "AgentError: STUDIO_429:daily_cap_reached:"
+    },
+    {
+      "at": "2027-01-01T21:58:13Z",
       "day": "2027-01-02",
       "result": "failed",
       "error": "AgentError: STUDIO_429:daily_cap_reached:"
