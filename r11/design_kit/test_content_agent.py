@@ -1252,6 +1252,13 @@ class FormatReelTests(unittest.TestCase):
         with mock.patch.object(vo, "Sarvam", return_value=FakeVoice("500")):   # service trouble: text and music only
             self.assertIsNone(ca.make_format_voice(self.root, "auto-20270102", made))
 
+    def test_f15_screen_lines_start_with_a_capital(self):
+        import topic_bank as tb
+        with mock.patch.dict(tb.SERIES, {"contractor": [t for t in tb.SERIES["contractor"] if t["id"] == "site-check"]}):
+            made = self.make("contractor")
+        self.assertEqual(made["format_reel"]["hook"]["sub"], "Ye 4 cheezein check karo")
+        self.assertIn("Site par roz 5 minute ye 4 cheezein check karo", made["caption"])    # the caption reads on
+
     def test_f14_voice_added_later_to_format_reels_made_without_it(self):
         import formats as fm
         import voice as vo

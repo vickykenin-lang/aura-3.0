@@ -198,7 +198,8 @@ def make_topic(ca, root: Path, log: dict, kind: str) -> dict:
                  for i, it in enumerate(topic["items"])]
         title, sub = topic["ask"]
         fr = {"kind": kind, "key": topic["id"], "images": images,
-              "hook": {"eyebrow": tb.SERIES_EYEBROW[kind], "title": topic["title"], "sub": topic["sub"],
+              "hook": {"eyebrow": tb.SERIES_EYEBROW[kind], "title": topic["title"],
+                       "sub": topic["sub"][:1].upper() + topic["sub"][1:],     # a line on screen starts with a capital
                        "images": [0, 1, 2]},
               "items": items, "ask": {"title": title, "sub": sub, "image": len(images) - 1}}
         say = [topic["say"]] + [it["say"] for it in topic["items"]] + [topic["ask_say"]]
