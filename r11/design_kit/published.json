@@ -674,6 +674,15 @@
       "published_at": "2027-01-01T13:48:24Z",
       "caption_sha256": "7f42c046d5deb919855dd80dde62db3276bf3ce0c04ec2bab5899f12963b6010",
       "permalink": "https://www.instagram.com/p/Dhp8kCDlVdH/"
+    },
+    "20270102-am-reel": {
+      "status": "PUBLISHED",
+      "kit": "auto-20270102",
+      "format": "reel",
+      "media_id": "17897974476620432",
+      "published_at": "2027-01-02T01:48:47Z",
+      "caption_sha256": "c5e79f3686c95b7040366e614ccd6e25abb40b2a4eb741f5b2d60f4432976512",
+      "permalink": "https://www.instagram.com/reel/DhrO-WrB1vL/"
     }
   }
 }
