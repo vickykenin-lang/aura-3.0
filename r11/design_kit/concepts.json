@@ -1580,11 +1580,6 @@
   },
   "events": [
     {
-      "at": "2026-12-29T03:07:34Z",
-      "result": "format_added",
-      "kit": "auto-20261231"
-    },
-    {
       "at": "2026-12-30T01:58:11Z",
       "day": "2027-01-01",
       "result": "created",
@@ -1934,6 +1929,12 @@
     },
     {
       "at": "2027-01-02T02:58:18Z",
+      "day": "2027-01-03",
+      "result": "failed",
+      "error": "AgentError: STUDIO_429:daily_cap_reached:"
+    },
+    {
+      "at": "2027-01-02T03:59:20Z",
       "day": "2027-01-03",
       "result": "failed",
       "error": "AgentError: STUDIO_429:daily_cap_reached:"
