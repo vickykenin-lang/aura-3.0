@@ -1,0 +1,60 @@
+{
+  "kit_id": "r11-kit-auto-20270102",
+  "deterministic_issues": [],
+  "ocr": {
+    "slide1": {
+      "checked": 2,
+      "missing": []
+    },
+    "slide2": {
+      "checked": 5,
+      "missing": []
+    },
+    "slide3": {
+      "checked": 7,
+      "missing": []
+    },
+    "slide4": {
+      "checked": 10,
+      "missing": []
+    },
+    "slide5": {
+      "checked": 5,
+      "missing": []
+    },
+    "reel@1.2": {
+      "checked": 2,
+      "missing": []
+    },
+    "reel@4.41": {
+      "checked": 2,
+      "missing": []
+    },
+    "reel@8.01": {
+      "checked": 2,
+      "missing": []
+    },
+    "reel@11.61": {
+      "checked": 2,
+      "missing": []
+    },
+    "reel@15.21": {
+      "checked": 2,
+      "missing": []
+    },
+    "reel@18.33": {
+      "checked": 2,
+      "missing": []
+    }
+  },
+  "vision": {
+    "ok": false,
+    "unavailable": true,
+    "issues": [
+      "NOVA_UNAVAILABLE:UnrecognizedClientException"
+    ]
+  },
+  "verdict": "READY_CODE_CHECKED",
+  "reviewer_version": 5,
+  "publishing": false
+}

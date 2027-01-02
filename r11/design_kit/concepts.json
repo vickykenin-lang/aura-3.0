@@ -1497,15 +1497,88 @@
         ],
         "status": "made"
       }
+    },
+    "auto-20270102": {
+      "created_at": "2027-01-02T00:20:15Z",
+      "kit": "auto-20270102",
+      "room": "powder room",
+      "style": "Vibrant",
+      "dna": {
+        "room": "powder room",
+        "label": "Powder room",
+        "style": "Vibrant",
+        "palette": "emerald green, coral and mustard",
+        "hero": "a textured limewash wall with sculptural wall sconces",
+        "ceiling": "a plain ceiling with recessed spotlights and one sculptural pendant",
+        "light": "warm golden-hour sunlight with long soft shadows",
+        "camera": "eye-level one-point perspective facing the feature wall"
+      },
+      "title": "Coral Oasis",
+      "slots": [
+        "am",
+        "pm"
+      ],
+      "image_attempts": [
+        {
+          "ok": false,
+          "why": "DESIGN_RULES_FAILED:Clearly looks Vibrant in style (bold saturated colour-blocked walls)",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": false,
+          "why": "VISION_REJECTED",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": false,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": false,
+          "why": "DESIGN_RULES_FAILED:Shows a large statement mirror | Shows wall lights or a backlit mirror | Clearly looks Vibrant in style (bold saturated colour-blocked walls)",
+          "qa": {
+            "distorted_or_broken_objects": false,
+            "matches_room": true,
+            "people_present": false,
+            "photorealistic": true,
+            "premium_designer_look": true,
+            "quality": 9,
+            "text_or_logos": false
+          }
+        },
+        {
+          "ok": true,
+          "why": "STYLE_NOT_CLEAR_ACCEPTED",
+          "qa": null
+        }
+      ],
+      "views": null,
+      "reel_format": {
+        "kind": "contractor",
+        "key": "before-advance",
+        "images": [
+          "campaigns/r11/concepts/auto-20261205.jpg",
+          "campaigns/r11/concepts/auto-20261222.jpg",
+          "campaigns/r11/concepts/auto-20261213.jpg",
+          "campaigns/r11/concepts/auto-20261220.jpg"
+        ],
+        "status": "made"
+      }
     }
   },
   "events": [
-    {
-      "at": "2026-12-28T01:56:30Z",
-      "day": "2026-12-30",
-      "result": "created",
-      "kit": "auto-20261230"
-    },
     {
       "at": "2026-12-28T19:08:42Z",
       "result": "format_added",
@@ -1855,6 +1928,12 @@
       "day": "2027-01-02",
       "result": "failed",
       "error": "AgentError: STUDIO_429:daily_cap_reached:"
+    },
+    {
+      "at": "2027-01-02T00:20:15Z",
+      "day": "2027-01-02",
+      "result": "created",
+      "kit": "auto-20270102"
     }
   ],
   "views_tried": [
