@@ -1580,12 +1580,6 @@
   },
   "events": [
     {
-      "at": "2026-12-29T01:56:51Z",
-      "day": "2026-12-31",
-      "result": "created",
-      "kit": "auto-20261231"
-    },
-    {
       "at": "2026-12-29T02:30:05Z",
       "result": "format_added",
       "kit": "auto-20261231"
@@ -1933,6 +1927,12 @@
     },
     {
       "at": "2027-01-02T01:59:09Z",
+      "day": "2027-01-03",
+      "result": "failed",
+      "error": "AgentError: STUDIO_429:daily_cap_reached:"
+    },
+    {
+      "at": "2027-01-02T02:26:35Z",
       "day": "2027-01-03",
       "result": "failed",
       "error": "AgentError: STUDIO_429:daily_cap_reached:"
